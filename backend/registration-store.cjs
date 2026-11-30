@@ -123,6 +123,7 @@ function getDatabase() {
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
         mobile TEXT NOT NULL UNIQUE,
+        role TEXT NOT NULL DEFAULT 'citizen',
         district TEXT NOT NULL,
         city TEXT NOT NULL,
         password_hash TEXT NOT NULL,
@@ -149,6 +150,10 @@ function getDatabase() {
         last_sent_at INTEGER NOT NULL
       );
     `);
+    const userColumns = database.prepare("PRAGMA table_info(users)").all();
+    if (!userColumns.some(column => column.name === "role")) {
+      database.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'citizen'");
+    }
     const otpColumns = database.prepare("PRAGMA table_info(login_otps)").all();
     if (!otpColumns.some(column => column.name === "code_ciphertext")) {
       database.exec("ALTER TABLE login_otps ADD COLUMN code_ciphertext TEXT NOT NULL DEFAULT ''");
@@ -163,6 +168,7 @@ function userFromRow(row) {
     _id: row.id,
     name: row.name,
     mobile: row.mobile,
+    role: row.role || "citizen",
     district: row.district,
     city: row.city,
     passwordHash: row.password_hash,
@@ -177,8 +183,8 @@ async function createUser(registration, passwordHash) {
   const id = randomUUID();
   try {
     db.prepare(`
-      INSERT INTO users (id, name, mobile, district, city, password_hash, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO users (id, name, mobile, role, district, city, password_hash, created_at, updated_at)
+      VALUES (?, ?, ?, 'citizen', ?, ?, ?, ?, ?)
     `).run(id, registration.name, registration.mobile, registration.district, registration.city, passwordHash, now, now);
   } catch (error) {
     if (error.errcode === 2067) {
@@ -194,8 +200,8 @@ async function createCitizenUser(name, mobile) {
   const now = new Date().toISOString();
   const id = randomUUID();
   db.prepare(`
-    INSERT INTO users (id, name, mobile, district, city, password_hash, created_at, updated_at)
-    VALUES (?, ?, ?, '', '', '', ?, ?)
+    INSERT INTO users (id, name, mobile, role, district, city, password_hash, created_at, updated_at)
+    VALUES (?, ?, ?, 'citizen', '', '', '', ?, ?)
   `).run(id, name, mobile, now, now);
   return userFromRow(db.prepare("SELECT * FROM users WHERE id = ?").get(id));
 }
@@ -211,6 +217,15 @@ async function findUserByMobile(mobile) {
 async function findUserById(id) {
   if (typeof id !== "string") return null;
   return userFromRow(getDatabase().prepare("SELECT * FROM users WHERE id = ?").get(id));
+}
+
+async function setUserRole(mobile, role) {
+  const normalizedMobile = normalizeIndianMobile(mobile);
+  const allowedRoles = new Set(["citizen", "inspector", "contractor", "worker", "supervisor", "municipal_officer"]);
+  if (!normalizedMobile || !allowedRoles.has(role)) throw new Error("Provide a valid mobile number and role.");
+  const result = getDatabase().prepare("UPDATE users SET role = ?, updated_at = ? WHERE mobile = ?")
+    .run(role, new Date().toISOString(), normalizedMobile);
+  return result.changes > 0;
 }
 
 async function storeLoginOtp({ mobile, name = "", salt, codeHash, codeCiphertext = "", expiresAt, sentAt }) {
@@ -317,6 +332,7 @@ module.exports = {
   createUser,
   createCitizenUser,
   findUserById,
+  setUserRole,
   findUserByMobile,
   storeLoginOtp,
   reserveLoginOtp,

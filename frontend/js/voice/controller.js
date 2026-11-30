@@ -161,28 +161,36 @@ export class VoiceController {
     }
   }
 
-  speak(text, { resume = false, newTurn = false } = {}) {
+  speak(text, { resume = false, newTurn = false, onEnd } = {}) {
     if (newTurn) this.attempts = 0;
     this.stopRecognition();
     if (!("speechSynthesis" in window) || !text) {
       this.setState("unsupported", "speech-synthesis");
-      if (resume && this.authorized) this.startListening();
+      if ((resume || this.alwaysListening) && this.authorized) this.startListening();
       return false;
     }
     const token = ++this.speechToken;
+    let finished = false;
+    const finish = error => {
+      if (finished) return;
+      finished = true;
+      onEnd?.(error);
+    };
     this.setState("speaking");
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = this.language === "hi" ? "hi-IN" : "en-IN";
     utterance.rate = this.speed;
     utterance.onend = () => {
       if (token !== this.speechToken) return;
-      if (resume && this.authorized && this.supported()) this.startListening();
+      if ((resume || this.alwaysListening) && this.authorized && this.supported()) this.startListening();
       else this.setState("ready");
+      finish(null);
     };
     utterance.onerror = () => {
       if (token !== this.speechToken) return;
       this.setState("error", "speech-synthesis");
-      if (resume && this.alwaysListening) this.scheduleRestart(500);
+      if (this.alwaysListening) this.scheduleRestart(500);
+      finish(new Error("Speech synthesis failed."));
     };
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);

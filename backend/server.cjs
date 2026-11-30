@@ -1,10 +1,12 @@
 require("dotenv").config();
 
 const argon2 = require("argon2");
-const { rateLimit } = require("express-rate-limit");
+const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const express = require("express");
 const path = require("node:path");
-const { randomBytes } = require("node:crypto");
+const {
+  randomBytes, randomInt, createHmac, createHash, createCipheriv, createDecipheriv, timingSafeEqual
+} = require("node:crypto");
 const userStore = require("./registration-store.cjs");
 const { normalizeIndianMobile, validateRegistration } = userStore;
 
@@ -28,6 +30,28 @@ function getSessionSecret() {
     throw new Error("AUTH_TOKEN_SECRET must contain at least 32 bytes.");
   }
   return new TextEncoder().encode(secret);
+}
+
+function encryptOtpCode(code) {
+  const key = createHash("sha256").update(getSessionSecret()).digest();
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(code, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), encrypted].map(part => part.toString("hex")).join(".");
+}
+
+function decryptOtpCode(ciphertext) {
+  const [ivHex, tagHex, encryptedHex] = String(ciphertext).split(".");
+  if (!ivHex || !tagHex || !encryptedHex) throw new Error("Stored OTP ciphertext is invalid.");
+  const key = createHash("sha256").update(getSessionSecret()).digest();
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(ivHex, "hex"));
+  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+  const code = Buffer.concat([
+    decipher.update(Buffer.from(encryptedHex, "hex")),
+    decipher.final()
+  ]).toString("utf8");
+  if (!/^\d{6}$/.test(code)) throw new Error("Stored OTP ciphertext is invalid.");
+  return code;
 }
 
 function validatePassword(password, login = false) {
@@ -81,6 +105,7 @@ function publicUser(user) {
     sub: user._id.toString(),
     username: user.mobile,
     name: user.name,
+    role: user.role || "citizen",
     mobile: user.mobile,
     district: user.district,
     city: user.city
@@ -91,7 +116,7 @@ function passwordError(statusCode, message) {
   return Object.assign(new Error(message), { statusCode });
 }
 
-function createApp({ store = userStore } = {}) {
+function createApp({ store = userStore, smsFetch = fetch } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.set("view engine", "ejs");
@@ -111,6 +136,31 @@ function createApp({ store = userStore } = {}) {
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many registration attempts. Try again later." }
+  });
+  const complaintLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many complaint submissions. Try again later." }
+  });
+  const otpSendLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 5,
+    keyGenerator: request => {
+      const mobile = normalizeIndianMobile(request.body?.mobile);
+      return mobile ? `otp-mobile:${mobile}` : `otp-ip:${ipKeyGenerator(request.ip)}`;
+    },
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "OTP requests are temporarily limited. Try again later." }
+  });
+  const otpVerifyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "OTP verification is temporarily limited. Try again later." }
   });
 
   async function requireAuth(request, response, next) {
@@ -160,6 +210,179 @@ function createApp({ store = userStore } = {}) {
     }
   });
 
+  app.post("/api/auth/otp/send", otpSendLimiter, async (request, response) => {
+    const mobile = normalizeIndianMobile(request.body?.mobile);
+    const name = typeof request.body?.name === "string" ? request.body.name.trim() : "";
+    const language = request.body?.language === "hi" ? "hi" : "en";
+    if (!mobile) return response.status(400).json({ error: "Enter a valid Indian mobile number." });
+    if (!name || name.length > 120 || /[\u0000-\u001f\u007f]/.test(name)) {
+      return response.status(400).json({ code: "NAME_REQUIRED", error: "Enter your name." });
+    }
+    if (!process.env.AUTH_TOKEN_SECRET || Buffer.byteLength(process.env.AUTH_TOKEN_SECRET, "utf8") < 32) {
+      return response.status(503).json({
+        code: "AUTH_SECRET_NOT_CONFIGURED",
+        error: "OTP verification is unavailable because the server signing secret is not configured."
+      });
+    }
+
+    const username = process.env.SMSGATE_USERNAME;
+    const password = process.env.SMSGATE_PASSWORD;
+    const apiUrl = (process.env.SMSGATE_API_URL || "https://api.sms-gate.app/3rdparty/v1").trim().replace(/\/+$/, "");
+    let validApiUrl = false;
+    try {
+      const parsedApiUrl = new URL(apiUrl);
+      validApiUrl = ["http:", "https:"].includes(parsedApiUrl.protocol)
+        && !parsedApiUrl.username && !parsedApiUrl.password;
+    } catch {
+      validApiUrl = false;
+    }
+    if (!username || !password || !validApiUrl) {
+      return response.status(503).json({
+        code: "OTP_DELIVERY_NOT_CONFIGURED",
+        error: "Configure SMSGATE_USERNAME and SMSGATE_PASSWORD for SMS Gate Cloud Server."
+      });
+    }
+
+    const sentAt = Date.now();
+    const expiresAt = sentAt + 5 * 60_000;
+    const resend = request.body?.resend === true;
+    let cleanupSalt = "";
+    try {
+      let code;
+      if (resend) {
+        const result = await store.resendLoginOtp({ mobile, sentAt, expiresAt });
+        if (result.status === "too_soon") {
+          return response.status(429).json({ code: "OTP_RESEND_WAIT", error: "Please wait before requesting another OTP." });
+        }
+        if (result.status === "attempts_exceeded") {
+          return response.status(429).json({ code: "OTP_ATTEMPTS_EXCEEDED", error: "Start a new login to request a new OTP." });
+        }
+        if (result.status !== "sent") {
+          return response.status(409).json({ code: "OTP_SESSION_MISSING", error: "Start a new login to request an OTP." });
+        }
+        code = decryptOtpCode(result.otp.code_ciphertext);
+      } else {
+        code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+        const salt = randomBytes(16).toString("hex");
+        const codeHash = createHmac("sha256", getSessionSecret()).update(`${salt}${code}`).digest("hex");
+        const codeCiphertext = encryptOtpCode(code);
+        const reserved = await store.reserveLoginOtp({
+          mobile, name, salt, codeHash, codeCiphertext, expiresAt, sentAt
+        });
+        if (!reserved) {
+          return response.status(429).json({ code: "OTP_RESEND_WAIT", error: "Please wait before requesting another OTP." });
+        }
+        cleanupSalt = salt;
+      }
+
+      const message = language === "hi"
+        ? `आपका Nirikshan लॉगिन कोड ${code} है। यह 5 मिनट में समाप्त होगा। इसे किसी से साझा न करें।`
+        : `Your Nirikshan sign-in code is ${code}. It expires in 5 minutes. Do not share it.`;
+      const credentials = Buffer.from(`${username}:${password}`).toString("base64");
+      const sms = await smsFetch(`${apiUrl}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Basic ${credentials}`, Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumbers: [`+91${mobile}`], textMessage: { text: message } }),
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (sms.status !== 202) {
+        let smsResult = null;
+        try {
+          smsResult = await sms.json();
+        } catch {
+          // Use the HTTP status when the gateway does not return a JSON body.
+        }
+        const gatewayMessage = typeof smsResult?.message === "string" ? smsResult.message.slice(0, 240) : "";
+        const error = new Error(`SMS Gate Cloud API rejected the send request (${sms.status})${gatewayMessage ? `: ${gatewayMessage}` : "."}`);
+        error.code = sms.status === 401 ? "SMSGATE_AUTH_FAILED"
+          : sms.status === 403 ? "SMSGATE_ACCESS_DENIED" : "";
+        throw error;
+      }
+      return response.json({
+        sent: true,
+        resent: resend,
+        queued: true,
+        message: resend
+          ? "The same sign-in OTP has been queued for delivery."
+          : "The sign-in OTP has been queued for delivery."
+      });
+    } catch (error) {
+      if (cleanupSalt) await store.deleteLoginOtp(mobile, cleanupSalt);
+      console.error("Could not deliver a customer login OTP.", error);
+      if (error.code === "SMSGATE_AUTH_FAILED") {
+        return response.status(503).json({
+          code: error.code,
+          error: "SMS Gate Cloud Server rejected the configured credentials. Check the cloud username and password."
+        });
+      }
+      if (error.code === "SMSGATE_ACCESS_DENIED") {
+        return response.status(503).json({
+          code: error.code,
+          error: "The SMS Gate Cloud account does not have permission to send messages."
+        });
+      }
+      return response.status(503).json({ error: "Could not send OTP. Try again later." });
+    }
+  });
+
+  app.post("/api/auth/otp/verify", otpVerifyLimiter, async (request, response) => {
+    const mobile = normalizeIndianMobile(request.body?.mobile);
+    const digitZeroes = [0x30, 0x660, 0x6f0, 0x966, 0xff10];
+    const code = typeof request.body?.code === "string"
+      ? Array.from(request.body.code, character => {
+        const point = character.codePointAt(0);
+        const zero = digitZeroes.find(start => point >= start && point <= start + 9);
+        return zero === undefined ? character : String(point - zero);
+      }).join("").replace(/\s/g, "")
+      : "";
+    const suppliedName = typeof request.body?.name === "string" ? request.body.name.trim() : "";
+    if (!mobile || !/^\d{6}$/.test(code)) {
+      return response.status(400).json({ error: "Enter a valid mobile number and six-digit OTP." });
+    }
+
+    try {
+      const otp = await store.getLoginOtp(mobile);
+      if (!otp || Date.now() >= otp.expires_at || otp.attempts >= 5) {
+        await store.deleteLoginOtp(mobile);
+        return response.status(401).json({
+          code: "OTP_INVALID_OR_EXPIRED",
+          error: "OTP is invalid or expired. Request a new OTP."
+        });
+      }
+      const submittedHash = createHmac("sha256", getSessionSecret()).update(`${otp.salt}${code}`).digest();
+      const expectedHash = Buffer.from(otp.code_hash, "hex");
+      if (submittedHash.length !== expectedHash.length || !timingSafeEqual(submittedHash, expectedHash)) {
+        await store.incrementLoginOtpAttempts(mobile);
+        return response.status(401).json({ code: "OTP_INCORRECT", error: "Incorrect OTP." });
+      }
+      const consumed = await store.consumeLoginOtp({
+        mobile, salt: otp.salt, codeHash: otp.code_hash, now: Date.now()
+      });
+      if (!consumed) {
+        return response.status(401).json({
+          code: "OTP_INVALID_OR_EXPIRED",
+          error: "OTP is invalid or expired. Request a new OTP."
+        });
+      }
+
+      let user = await store.findUserByMobile(mobile);
+      if (!user) {
+        const name = suppliedName || otp.name;
+        if (!name || name.length > 120 || /[\u0000-\u001f\u007f]/.test(name)) {
+          return response.status(400).json({ code: "NAME_REQUIRED", error: "Enter your name." });
+        }
+        user = await store.createCitizenUser(name, mobile);
+      }
+      const token = await createSessionToken(user._id.toString());
+      setSessionCookie(response, token);
+      response.set("Cache-Control", "no-store");
+      return response.json({ user: publicUser(user) });
+    } catch (error) {
+      console.error("Could not verify a customer login OTP.", error);
+      return response.status(503).json({ error: "Authentication service unavailable" });
+    }
+  });
+
   app.post("/api/auth/register", registrationLimiter, async (request, response) => {
     let registration;
     const password = request.body?.password;
@@ -190,8 +413,22 @@ function createApp({ store = userStore } = {}) {
       if (error.code === 11000) {
         return response.status(409).json({ error: "An account already uses this mobile number." });
       }
-      console.error("Could not create an account in MongoDB.", error);
+      console.error("Could not create an account in SQLite.", error);
       return response.status(503).json({ error: "Account service unavailable" });
+    }
+  });
+
+  app.post("/api/complaints", requireAuth, complaintLimiter, async (request, response) => {
+    try {
+      const complaint = await store.createComplaint(request.auth.sub, request.body);
+      response.set("Cache-Control", "no-store");
+      return response.status(201).json({ complaint });
+    } catch (error) {
+      if (error.statusCode === 400 || error.statusCode === 409) {
+        return response.status(error.statusCode).json({ error: error.message });
+      }
+      console.error("Could not save a customer complaint in SQLite.", error);
+      return response.status(503).json({ error: "Complaint service unavailable" });
     }
   });
 
@@ -227,17 +464,17 @@ function createApp({ store = userStore } = {}) {
 
   app.get("/how-it-works", (request, response) => {
     const language = request.query.lang === "hi" ? "hi" : "en";
-    response.render("how-it-works", { language });
+    response.render("how-it-works", { language, hasSessionCookie: Boolean(readSessionCookie(request)) });
   });
 
   app.get("/services", (request, response) => {
     const language = request.query.lang === "hi" ? "hi" : "en";
-    response.render("services", { language });
+    response.render("services", { language, hasSessionCookie: Boolean(readSessionCookie(request)) });
   });
 
   app.get("/who-can-use-it", (request, response) => {
     const language = request.query.lang === "hi" ? "hi" : "en";
-    response.render("who-can-use-it", { language });
+    response.render("who-can-use-it", { language, hasSessionCookie: Boolean(readSessionCookie(request)) });
   });
 
   app.get("/api/auth/me", requireAuth, async (request, response) => {

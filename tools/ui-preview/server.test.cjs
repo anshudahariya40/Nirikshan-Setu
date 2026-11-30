@@ -19,7 +19,7 @@ test('allowlist, stateless dependencies, read-only HTTP and browser policy',asyn
   const auth=await(await fetch(base+'/source/js/services/auth-service.js')).text();assert.match(auth,/return false/);assert.ok(!/Keycloak|token/.test(auth));
   for(const url of ['/api/auth/me','/api/auth/config','/source/js/app.js','/source/js/router.js','/source/js/voice/controller.js','/backend/server.cjs','/.env','/source/../backend/server.cjs'])assert.equal((await fetch(base+url)).status,404,url);
   for(const method of ['POST','PUT','PATCH','DELETE'])assert.equal((await fetch(base+'/api/reports',{method})).status,405);
-  for(const url of ['/source/js/pages/home.js','/source/js/pages/reports.js','/source/js/pages/role-workspace.js','/source/js/pages/settings.js','/source/js/pages/directory.js','/source/js/components/voice-assistant.js','/source/js/services/registration-schema.js','/preview.js','/css/layout.css'])assert.equal((await fetch(base+url)).status,200,url);
+  for(const url of ['/source/js/pages/home.js','/source/js/pages/reports.js','/source/js/pages/role-workspace.js','/source/js/pages/settings.js','/source/js/pages/directory.js','/source/js/components/voice-assistant.js','/source/js/components/civic-presentation.js','/source/js/services/registration-schema.js','/preview.js','/css/layout.css'])assert.equal((await fetch(base+url)).status,200,url);
 });
 test('normal app has no preview entry and retains unauthenticated API protection',async t=>{
   const {app}=require('../../backend/server.cjs');const http=require('node:http');const server=http.createServer(app);const base=await listen(server);t.after(()=>server.close());

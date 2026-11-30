@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node backend/server.cjs",
     "dev": "nodemon --watch backend --ext cjs,js,json backend/server.cjs",
-    "test": "node --test"
+    "test": "node --test",
+    "ui-preview": "node tools/ui-preview-server.cjs"
   },
   "dependencies": {
     "argon2": "^0.45.2",

@@ -15,11 +15,13 @@ import { workspaceShell } from "./components/workspace-shell.js";
 import { siteFooter } from "./components/site-footer.js";
 import { resolveWorkspaceVoiceCommand } from "./services/voice-navigation.js";
 import { roleHomePage, workspaceModulePage } from "./pages/role-workspace.js";
+import { resolveRoleEntry, roleLoginHref } from "./pages/role-selection.js";
 import { historyPage, reportEditorPage, reportReviewPage, reportViewPage } from "./pages/reports.js";
 import { settingsPage } from "./pages/settings.js";
 import { directoryPage } from "./pages/directory.js";
 import { contractorFeaturePage, supervisorReviewPage, workOrdersPage } from "./pages/operations.js";
 import { VoiceController } from "./voice/controller.js";
+import { supervisorPage } from "./pages/supervisor.js";
 import { validateRegistration, normalizeIndianMobile, registrationSchemas, nextRegistrationQuestion } from "./services/registration-schema.js";
 import { emptyReport, validateReport } from "./services/report-schema.js";
 import { interpretObservation } from "./services/interpretation-service.js";
@@ -27,11 +29,12 @@ import { downloadReportPdf } from "./services/pdf-service.js";
 import { toast } from "./components/feedback.js";
 import {
   initializeAuth as initializeAuthSession, login as startAuthLogin,
-  logout as endAuthSession, register as startAuthRegistration
+  logout as endAuthSession, register as startAuthRegistration, sendLoginOtp, verifyLoginOtp
 } from "./services/auth-service.js";
 
 const app = document.querySelector("#app");
 let voiceMessage = "";
+let dashboardTranscript = "";
 let liveVoiceState = "ready";
 let permissionMessage = "";
 let registrationErrors = {};
@@ -42,15 +45,24 @@ let reportDemo = false;
 let walkthroughMode = false;
 let directoryFilters = {};
 let lastRenderedRoute = "";
+let lastAnnouncedRoleSelection = "";
 let pendingReportField = null;
 let startupPermissionMessageKey = "";
 let microphoneAccessDenied = false;
+let microphonePermissionRequest = null;
 let authReady = false;
 let authUser = null;
+let siteWelcomeStarted = false;
+let siteWelcomeRetryArmed = false;
 let authErrorKey = "";
 let signupDraft = {};
 let signupErrors = {};
+let loginName = "";
 let loginPhone = "";
+let loginOtp = "";
+let loginOtpSent = false;
+let loginOtpPhone = "";
+let loginOtpPending = false;
 let loginErrors = {};
 
 const voice = new VoiceController({
@@ -64,12 +76,73 @@ const voice = new VoiceController({
   onInterim: text => {
     voiceMessage = text;
     updateTranscript(text);
+    updateDashboardTranscript(text);
   },
-  onResult: text => handleVoiceResult(text).catch(showError)
+  onResult: text => {
+    updateDashboardTranscript(text);
+    handleVoiceResult(text).catch(showError);
+  }
 });
 
 function t(key) {
   return translate(key, getState().language);
+}
+
+function announceSiteWelcome() {
+  if (siteWelcomeStarted || !("speechSynthesis" in window)) return;
+  siteWelcomeStarted = true;
+  const language = getState().language;
+  voice.setLanguage(language);
+  const greeting = language === "hi" ? "निरिक्षण सेतु में आपका स्वागत है" : "Welcome To Nirikshan Setu";
+  const queued = voice.speak(greeting, {
+    newTurn: true,
+    onEnd: error => {
+      if (error) {
+        siteWelcomeStarted = false;
+        armWelcomeSpeechRetry();
+        return;
+      }
+      askWhetherToLogin();
+    }
+  });
+  if (!queued) siteWelcomeStarted = true;
+}
+
+function armWelcomeSpeechRetry() {
+  if (siteWelcomeRetryArmed) return;
+  siteWelcomeRetryArmed = true;
+  const retry = () => {
+    siteWelcomeRetryArmed = false;
+    document.removeEventListener("pointerdown", retry, true);
+    document.removeEventListener("keydown", retry, true);
+    siteWelcomeStarted = false;
+    announceSiteWelcome();
+  };
+  document.addEventListener("pointerdown", retry, true);
+  document.addEventListener("keydown", retry, true);
+}
+
+function askWhetherToLogin() {
+  if (!getState().settings.voiceMode) return;
+  const language = getState().language;
+  voice.setLanguage(language);
+  const question = language === "hi"
+    ? "शिकायत दर्ज करने के लिए लॉग इन कीजिये, क्या आप लॉग इन करना चाहते हैं"
+    : "Please Login To Lodge Your Complaint, Do You Want to Login";
+  const queued = voice.speak(question, {
+    newTurn: true,
+    onEnd: error => {
+      if (error) {
+        armWelcomeSpeechRetry();
+        return;
+      }
+      if (voice.authorized && voice.supported() && getState().settings.voiceMode) {
+        voice.setAlwaysListening(true);
+        voice.startListening();
+      }
+    }
+  });
+  if (!queued) armWelcomeSpeechRetry();
 }
 
 function startupSetupDialog(language) {
@@ -113,7 +186,7 @@ function blockForMicrophone(reason) {
 
 async function startVoiceInput(retry = false) {
   if (!voice.authorized) {
-    const result = await voice.requestPermission();
+    const result = await requestMicrophonePermission();
     if (!result.granted) {
       if (!microphoneAccessDenied) blockForMicrophone(result.reason);
       return;
@@ -123,7 +196,61 @@ async function startVoiceInput(retry = false) {
       return;
     }
   }
+  if (currentRoute() === "home/citizen") updateDashboardTranscript("");
+  voice.setAlwaysListening(true);
   voice.startListening({ retry });
+}
+
+function requestMicrophonePermission() {
+  if (!microphonePermissionRequest) {
+    microphonePermissionRequest = voice.requestPermission().finally(() => {
+      microphonePermissionRequest = null;
+    });
+  }
+  return microphonePermissionRequest;
+}
+
+function roleSelectionAnnouncementKey() {
+  const route = currentRoute();
+  const params = new URLSearchParams(location.hash.split("?")[1] || "");
+  if ((route !== "login" && route !== "register") || params.get("step") !== "roles") return "";
+  return `${location.hash}:${getState().language}`;
+}
+
+async function startVoiceOnCurrentPage(route = currentRoute()) {
+  const announcementKey = roleSelectionAnnouncementKey();
+  if (!announcementKey) lastAnnouncedRoleSelection = "";
+  const canListen = () => currentRoute() === route
+    && getState().settings.voiceMode
+    && (voice.authorized || getState().startupMicrophoneGranted);
+
+  if (!canListen()) {
+    voice.setAlwaysListening(false);
+    return;
+  }
+
+  if (!voice.authorized) {
+    const result = await requestMicrophonePermission();
+    if (!canListen()) return;
+    if (!result.granted) {
+      if (!microphoneAccessDenied) blockForMicrophone(result.reason);
+      return;
+    }
+    if (!result.recognitionAvailable) {
+      toast(t("permissionSpeechUnavailable"));
+      return;
+    }
+  }
+
+  if (!canListen()) return;
+  voice.setAlwaysListening(true);
+  if (!voice.active) voice.startListening();
+  if (announcementKey && announcementKey !== lastAnnouncedRoleSelection) {
+    lastAnnouncedRoleSelection = announcementKey;
+    voiceMessage = t("roleEntryVoicePrompt");
+    updateTranscript(voiceMessage);
+    voice.speak(voiceMessage, { resume: true, newTurn: true });
+  }
 }
 
 function showError(error) {
@@ -132,7 +259,26 @@ function showError(error) {
 }
 
 function activeRole(state = getState()) {
-  return state.demoMode ? state.demoRole : getActiveProfile()?.role || null;
+  if (authUser) {
+    return validWorkspaceRole(authUser.role);
+  }
+  return state.demoMode ? state.demoRole : validWorkspaceRole(getActiveProfile()?.role) || null;
+}
+
+function validWorkspaceRole(role) {
+  return ["citizen", "inspector", "supervisor", "worker", "contractor", "municipal_officer"].includes(role) ? role : null;
+}
+
+function selectedLoginRole() {
+  const selected = new URLSearchParams(location.hash.split("?")[1] || "").get("uiRole")
+    || sessionStorage.getItem("nirikshan-selected-login-role");
+  return ({ citizen: "citizen", inspectionInspector: "inspector", worker: "worker", supervisor: "supervisor", municipalOfficer: "municipal_officer" })[selected] || null;
+}
+
+function loginRoleMismatch(user) {
+  const requestedRole = selectedLoginRole();
+  const accountRole = validWorkspaceRole(user?.role) || "citizen";
+  return Boolean(requestedRole && requestedRole !== accountRole);
 }
 
 function homeRoute(role) {
@@ -192,13 +338,22 @@ function updateTranscript(text) {
   });
 }
 
+function updateDashboardTranscript(text) {
+  if (currentRoute() !== "home/citizen") return;
+  dashboardTranscript = text;
+  document.querySelectorAll("[data-dashboard-transcript]").forEach(input => {
+    if (input.value !== text) input.value = text;
+  });
+}
+
 function render() {
   const state = getState();
   voice.setLanguage(state.language);
   voice.setSpeed(state.settings.voiceSpeed);
   let route = currentRoute();
-  const profile = getActiveProfile();
   const role = activeRole(state);
+  const storedProfile = getActiveProfile();
+  const profile = storedProfile || (authUser ? { name: authUser.name, role, organization: authUser.organization } : null);
 
   if (!hasExplicitRoute()) {
     route = "welcome";
@@ -209,7 +364,7 @@ function render() {
   const demoWorkspaceRoutes = [
     "home/citizen", "home/inspector", "home/contractor", "home/supervisor",
     "report/new", "report/review", "history", "history/drafts", "settings",
-    "directory", "supervisor/review", "work-orders", "projects", "team"
+    "directory", "supervisor/review", "supervisor/verify", "workspace/supervisor/assign-work", "workspace/supervisor/team-management", "workspace/supervisor/progress", "workspace/supervisor/analytics", "work-orders", "projects", "team"
   ];
   const publicDemoRoute = route === "demo/roles"
     || state.demoMode && (demoWorkspaceRoutes.includes(route) || route.startsWith("report/view/"));
@@ -220,11 +375,11 @@ function render() {
     navigate("login", { replace: true });
     route = "login";
   } else if (authReady && authUser && (route === "login" || route === "register")) {
-    navigate("welcome", { replace: true });
-    route = "welcome";
+    route = activeRole(state) ? homeRoute(activeRole(state)) : "welcome";
+    navigate(route, { replace: true });
   }
 
-  const guardedRoutes = ["report/new", "report/review", "history", "history/drafts", "settings", "directory", "supervisor/review", "work-orders", "projects", "team"];
+  const guardedRoutes = ["report/new", "report/review", "history", "history/drafts", "settings", "directory", "supervisor/review", "supervisor/verify", "workspace/supervisor/assign-work", "workspace/supervisor/team-management", "workspace/supervisor/progress", "workspace/supervisor/analytics", "work-orders", "projects", "team"];
   if (guardedRoutes.includes(route) || route.startsWith("report/view/")) {
     if (!role) {
       navigate("welcome", { replace: true });
@@ -234,9 +389,10 @@ function render() {
 
   if (role) {
     const restrictedRole = (route === "projects" || route === "team") && role !== "contractor"
-      || route === "supervisor/review" && role !== "supervisor"
-      
-      
+      || (route === "supervisor/review" || route === "supervisor/verify" || route.startsWith("workspace/supervisor/")) && role !== "supervisor"
+      || route === "asset-map" && role !== "inspector"
+      || route.startsWith("workspace/worker/") && role !== "worker"
+      || route.startsWith("workspace/municipal_officer/") && role !== "municipal_officer"
       || route === "report/new" && role === "supervisor";
     if (restrictedRole) {
       navigate(homeRoute(role), { replace: true });
@@ -259,17 +415,23 @@ function render() {
   const moveFocus = routeChanged && Boolean(lastRenderedRoute);
   lastRenderedRoute = route;
   let html = "";
-  if (route === "login" || route === "register") {
+  if (!authReady && (route === "login" || route === "register")) {
+    html = `<main id="main" class="auth-session-check" aria-busy="true"><p>${language === "hi" ? "आपका सत्र जाँचा जा रहा है…" : "Checking your session…"}</p></main>`;
+  } else if (route === "login" || route === "register") {
     html = loginPage(
       language,
       authReady,
       authErrorKey,
       route === "register",
-      route === "register" ? signupDraft : { mobile: loginPhone },
-      route === "register" ? signupErrors : loginErrors
+      route === "register" ? signupDraft : { name: loginName, mobile: loginPhone, otp: loginOtp },
+      route === "register" ? signupErrors : loginErrors,
+      voiceStateForPage(),
+      voiceMessage,
+      loginOtpSent,
+      loginOtpPending
     );
   } else if (route === "welcome") {
-    html = welcomePage(language, authUser ? state.profiles : []);
+    html = welcomePage(language, authUser ? state.profiles : [], role, authUser ? profile : null, authReady);
   } else if (route === "onboarding/roles") {
     html = roleSelectionPage(language, state.onboarding.role, false);
   } else if (route === "demo/roles") {
@@ -280,11 +442,13 @@ function render() {
     html = registrationPage(language, state.onboarding, voiceStateForPage(), voiceMessage, registrationErrors);
   } else if (route === "onboarding/confirm") {
     html = registrationConfirmationPage(language, state.onboarding.role, state.onboarding.answers);
+  } else if (route.startsWith("home/") && role === "supervisor") {
+    html = supervisorPage(language, role, state.demoMode ? null : profile, route, getReports(state.demoMode), getWorkOrders(state.demoMode), state.demoMode, voiceStateForPage(), voiceMessage, state.settings);
   } else if (route.startsWith("home/") && role) {
     const demo = state.demoMode;
     html = role === "worker" || role === "municipal_officer"
       ? roleHomePage(language, role, demo ? null : profile, demo, voiceStateForPage(), voiceMessage, state.settings, getReports(demo), getWorkOrders(demo))
-      : homePage(language, role, demo ? null : profile, getReports(demo), getDrafts(demo), demo, isWalkthroughComplete(walkthroughScope(state, role)), voiceStateForPage(), voiceMessage, state.settings, getWorkOrders(demo));
+      : homePage(language, role, demo ? null : profile, getReports(demo), getDrafts(demo), demo, isWalkthroughComplete(walkthroughScope(state, role)), voiceStateForPage(), voiceMessage, state.settings, getWorkOrders(demo), dashboardTranscript);
   } else if (route === "report/new" && role) {
     if (!reportDraft) reportDraft = emptyReport(role, profile);
     html = reportEditorPage(language, role, reportDraft, {
@@ -304,7 +468,9 @@ function render() {
   } else if (route === "directory") {
     html = directoryPage(language, role, profile, state.demoMode, directoryFilters);
   } else if (route === "supervisor/review") {
-    html = supervisorReviewPage(language, role, profile, getReports(state.demoMode), state.demoMode);
+    html = supervisorPage(language, role, profile, route, getReports(state.demoMode), getWorkOrders(state.demoMode), state.demoMode, voiceStateForPage(), voiceMessage, state.settings);
+  } else if (route === "supervisor/verify" || route.startsWith("workspace/supervisor/")) {
+    html = supervisorPage(language, role, profile, route, getReports(state.demoMode), getWorkOrders(state.demoMode), state.demoMode, voiceStateForPage(), voiceMessage, state.settings);
   } else if (route === "work-orders") {
     html = workOrdersPage(language, role, profile, getWorkOrders(state.demoMode), state.demoMode);
   } else if (route.startsWith("workspace/")) {
@@ -328,12 +494,12 @@ function render() {
     }
     html = reportViewPage(language, role, profile, record, demoView || state.demoMode);
   } else {
-    html = welcomePage(language, state.profiles);
+    html = welcomePage(language, state.profiles, role, profile, authReady);
   }
 
   if (microphoneAccessDenied) {
     html = `<main id="main" class="microphone-blocked">${startupSetupDialog(language)}</main>`;
-  } else if (!state.startupMicrophoneGranted) {
+  } else if (!state.startupMicrophoneGranted && !voice.authorized) {
     html += startupSetupDialog(language);
   }
   app.innerHTML = `${html}${siteFooter(language)}`;
@@ -341,6 +507,9 @@ function render() {
   bindActions();
   bindForms();
   updateVoiceIndicators(voiceStateForPage());
+  if (routeChanged || (voice.authorized && getState().settings.voiceMode)) {
+    startVoiceOnCurrentPage(route).catch(showError);
+  }
   const setupDialog = app.querySelector("[data-startup-setup]");
   if (setupDialog) {
     setupDialog.addEventListener("cancel", event => event.preventDefault());
@@ -415,8 +584,10 @@ function bindActions() {
       const key = control.dataset.setting;
       const value = control.type === "checkbox" ? control.checked : key === "voiceSpeed" ? Number(control.value) : control.value;
       try {
+        if (key === "voiceMode" && !value) voice.stop();
         updateSettings({ [key]: value });
         voice.setSpeed(getState().settings.voiceSpeed);
+        if (key === "voiceMode" && value) startVoiceOnCurrentPage().catch(showError);
         toast(t("settingsSaved"));
       } catch (error) {
         showError(error);
@@ -459,50 +630,91 @@ function bindActions() {
 }
 
 function bindForms() {
+  document.querySelector("[data-dashboard-transcript]")?.addEventListener("input", event => {
+    dashboardTranscript = event.currentTarget.value;
+  });
   const phoneLoginForm = document.querySelector("#phone-login-form");
+  phoneLoginForm?.querySelector("#login-name")?.addEventListener("input", event => {
+    loginName = event.currentTarget.value;
+    delete loginErrors.name;
+  });
   phoneLoginForm?.querySelector("#login-phone")?.addEventListener("input", event => {
     loginPhone = event.currentTarget.value;
     delete loginErrors.mobile;
     delete loginErrors.credentials;
+    if (loginOtpSent && normalizeIndianMobile(loginPhone) !== loginOtpPhone) {
+      loginOtpSent = false;
+      loginOtpPhone = "";
+      loginOtp = "";
+      const otpInput = phoneLoginForm.querySelector("#login-otp");
+      if (otpInput) {
+        otpInput.value = "";
+        otpInput.disabled = true;
+      }
+      const resendButton = phoneLoginForm.querySelector('[data-action="resend-login-otp"]');
+      if (resendButton) {
+        resendButton.dataset.action = "send-login-otp";
+        resendButton.textContent = t("authSendOtp");
+      }
+      phoneLoginForm.querySelector(".notice-info[role='status']")?.remove();
+    }
   });
-  phoneLoginForm?.querySelector("#login-password")?.addEventListener("input", () => {
-    delete loginErrors.password;
+  phoneLoginForm?.querySelector("#login-otp")?.addEventListener("input", event => {
+    loginOtp = event.currentTarget.value;
+    delete loginErrors.otp;
     delete loginErrors.credentials;
   });
   phoneLoginForm?.addEventListener("submit", async event => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const name = String(formData.get("name") || "").trim();
+    const enteredPhone = String(formData.get("mobile") || "");
     const phone = normalizeIndianMobile(formData.get("mobile"));
-    const password = String(formData.get("password") || "");
+    const code = String(formData.get("otp") || "").trim();
+    loginName = name;
+    loginPhone = enteredPhone;
+    loginOtp = code;
+    loginErrors = {};
+    if (!name) loginErrors.name = "requiredField";
     if (!phone) {
-      loginPhone = String(formData.get("mobile") || "");
-      loginErrors = { mobile: "invalidPhone" };
-      render();
-      document.querySelector("#login-phone")?.focus();
-      return;
+      loginErrors.mobile = "invalidPhone";
     }
-    if (!password) {
-      loginPhone = phone;
-      loginErrors = { password: "requiredField" };
+    if (!loginOtpSent || phone !== loginOtpPhone) {
+      loginErrors.credentials = "authOtpSendFirst";
+    } else if (!/^[0-9०-९]{6}$/.test(code)) {
+      loginErrors.otp = "authOtpRequired";
+    }
+    if (Object.keys(loginErrors).length) {
       render();
-      document.querySelector("#login-password")?.focus();
+      document.querySelector(loginErrors.name ? "#login-name" : loginErrors.mobile ? "#login-phone" : "#login-otp")?.focus();
       return;
     }
     if (!authReady || authErrorKey) return;
     loginPhone = phone;
     loginErrors = {};
     try {
-      authUser = await startAuthLogin(phone, password);
+      authUser = await verifyLoginOtp(phone, code, name);
+      if (loginRoleMismatch(authUser)) {
+        await endAuthSession();
+        authUser = null;
+        loginErrors = { credentials: "authRoleMismatch" };
+        render();
+        return;
+      }
+      sessionStorage.removeItem("nirikshan-selected-login-role");
       setUserScope(authUser.sub);
       authErrorKey = "";
-      navigate("welcome", { replace: true });
+      loginName = "";
+      loginPhone = "";
+      loginOtp = "";
+      loginOtpSent = false;
+      loginOtpPhone = "";
+      navigate(activeRole() ? homeRoute(activeRole()) : "welcome", { replace: true });
     } catch (error) {
-      if (error.status === 401) {
-        loginErrors = { credentials: "authInvalidCredentials" };
-        render();
-      } else {
-        showError(error);
-      }
+      const errorKey = loginOtpErrorKey(error);
+      loginErrors = { credentials: errorKey };
+      render();
+      document.querySelector("#login-otp")?.focus();
     }
   });
   document.querySelectorAll("[data-signup-field]").forEach(control => {
@@ -649,6 +861,25 @@ function toggleSidebar() {
   if (mobile && open) document.querySelector(".desktop-sidebar .workspace-brand")?.focus();
 }
 
+function loginOtpErrorKey(error) {
+  const errorKeys = {
+    AUTH_SECRET_NOT_CONFIGURED: "authOtpSecretMissing",
+    OTP_DELIVERY_NOT_CONFIGURED: "authOtpConfigure",
+    OTP_RESEND_WAIT: "authOtpWait",
+    OTP_ATTEMPTS_EXCEEDED: "authOtpAttemptsExceeded",
+    OTP_SESSION_MISSING: "authOtpResendUnavailable",
+    OTP_INVALID_OR_EXPIRED: "authOtpInvalid",
+    OTP_INCORRECT: "authOtpIncorrect",
+    SMSGATE_AUTH_FAILED: "authOtpProviderAuth",
+    SMSGATE_ACCESS_DENIED: "authOtpProviderPermission",
+    NAME_REQUIRED: "requiredField"
+  };
+  if (Object.prototype.hasOwnProperty.call(errorKeys, error?.code)) return errorKeys[error.code];
+  if (error?.status === 401) return "authOtpInvalid";
+  if (error?.status === 429) return "authOtpWait";
+  return "authOtpUnavailable";
+}
+
 async function handleAction(button) {
   const action = button.dataset.action;
   const state = getState();
@@ -657,11 +888,12 @@ async function handleAction(button) {
   } else if (action === "close-sidebar") {
     closeSidebar();
   } else if (action === "startup-allow-microphone") {
-    const result = await voice.requestPermission();
+    const result = await requestMicrophonePermission();
     if (result.granted) {
       startupPermissionMessageKey = "";
       completeStartupSetup();
       if (!result.recognitionAvailable) toast(t("permissionSpeechUnavailable"));
+      else await startVoiceOnCurrentPage();
     } else if (!microphoneAccessDenied) blockForMicrophone(result.reason);
   } else if (action === "listen-public-voice" || action === "retry-voice") {
     if (!state.settings.voiceMode) {
@@ -673,13 +905,52 @@ async function handleAction(button) {
     }
   } else if (action === "exit-website") {
     window.location.replace("about:blank");
+  } else if (action === "send-login-otp" || action === "resend-login-otp") {
+    const form = document.querySelector("#phone-login-form");
+    loginName = String(form?.querySelector("#login-name")?.value || "").trim();
+    loginPhone = String(form?.querySelector("#login-phone")?.value || "");
+    const phone = normalizeIndianMobile(loginPhone);
+    loginErrors = {};
+    if (!loginName) loginErrors.name = "requiredField";
+    if (!phone) loginErrors.mobile = "invalidPhone";
+    if (Object.keys(loginErrors).length) {
+      render();
+      document.querySelector(loginErrors.name ? "#login-name" : "#login-phone")?.focus();
+      return;
+    }
+    if (!authReady || authErrorKey || loginOtpPending) return;
+    const resend = action === "resend-login-otp" && loginOtpSent && phone === loginOtpPhone;
+    loginOtpPending = true;
+    render();
+    try {
+      await sendLoginOtp(phone, state.language, loginName, resend);
+      loginPhone = phone;
+      loginOtp = "";
+      loginOtpSent = true;
+      loginOtpPhone = phone;
+    } catch (error) {
+      loginErrors = { otpSend: loginOtpErrorKey(error) };
+    } finally {
+      loginOtpPending = false;
+      render();
+      if (loginOtpSent) document.querySelector("#login-otp")?.focus();
+    }
   } else if (action === "auth-login") {
     authUser = await startAuthLogin(loginPhone, document.querySelector("#login-password")?.value || "");
+    if (loginRoleMismatch(authUser)) {
+      await endAuthSession();
+      authUser = null;
+      loginErrors = { credentials: "authRoleMismatch" };
+      render();
+      return;
+    }
     setUserScope(authUser.sub);
+    dashboardTranscript = "";
     navigate("welcome", { replace: true });
   } else if (action === "auth-logout") {
     await endAuthSession();
     authUser = null;
+    dashboardTranscript = "";
     setUserScope(null);
     navigate("welcome", { replace: true });
   } else if (action === "auth-retry") {
@@ -705,12 +976,15 @@ async function handleAction(button) {
       voice.stop();
       updateSettings({ voiceMode: false });
     } else {
-      const result = await voice.requestPermission();
-      if (result.granted) updateSettings({ voiceMode: true });
-      else toast(t(result.reason === "denied" ? "permissionDenied" : "permissionSpeechUnavailable"));
+      const result = await requestMicrophonePermission();
+      if (result.granted) {
+        updateSettings({ voiceMode: true });
+        if (result.recognitionAvailable) await startVoiceOnCurrentPage();
+        else toast(t("permissionSpeechUnavailable"));
+      } else toast(t(result.reason === "denied" ? "permissionDenied" : "permissionSpeechUnavailable"));
     }
   } else if (action === "request-microphone" || action === "request-settings-mic") {
-    const result = await voice.requestPermission();
+    const result = await requestMicrophonePermission();
     if (!result.granted) {
       if (!microphoneAccessDenied) blockForMicrophone(result.reason);
     } else if (action === "request-microphone") {
@@ -728,6 +1002,7 @@ async function handleAction(button) {
   } else if (action === "restore-profile") {
     const id = document.querySelector("#saved-profile")?.value;
     setActiveProfile(id);
+    dashboardTranscript = "";
     navigate(homeRoute(getActiveProfile().role));
   } else if (action === "new-report") {
     reportDraft = emptyReport(activeRole(), getActiveProfile());
@@ -971,12 +1246,18 @@ async function handleVoiceResult(text) {
     const state = getState();
     voiceMessage = state.language === "hi" ? "\u0916\u094b\u0932 \u0930\u0939\u093e \u0939\u0942\u0901: " + navigation.label : `Opening ${navigation.label}`;
     updateTranscript(voiceMessage);
-    voice.stop();
+    voice.stopRecognition();
     navigate(navigation.route);
-    voice.speak(voiceMessage, { resume: false, newTurn: true });
+    voice.speak(voiceMessage, { resume: true, newTurn: true });
     return;
   }
-  if (route === "onboarding/registration") {
+  if (roleSelectionAnnouncementKey()) {
+    const role = resolveRoleEntry(text);
+    if (role) {
+      voice.stopRecognition();
+      location.hash = roleLoginHref(role);
+    }
+  } else if (route === "onboarding/registration") {
     await applyRegistrationAnswer(text);
   } else if (route === "onboarding/confirm") {
     const normalized = text.toLocaleLowerCase();
@@ -985,8 +1266,24 @@ async function handleVoiceResult(text) {
     else voice.speak(t("confirmSpoken"), { resume: true });
   } else if (route === "report/new") {
     await applyReportSpeech(text);
+  } else if (route === "welcome") {
+    const normalized = text.trim().toLocaleLowerCase();
+    const affirmative = /^(?:yes|yeah|yep|sure|login|log in)(?:\b|$)/i.test(normalized)
+      || /^(?:हाँ|हां|हव|जी)(?:\s|$|[।,.!?])/u.test(normalized);
+    const negative = /^(?:no|nope|not now)(?:\b|$)/i.test(normalized)
+      || /^(?:नहीं|नही|ना)(?:\s|$|[।,.!?])/u.test(normalized);
+    if (affirmative) {
+      voice.stop();
+      location.hash = "#/login?step=roles";
+    } else if (negative) {
+      voice.setAlwaysListening(false);
+      voice.stopRecognition();
+      voiceMessage = getState().language === "hi" ? "ठीक है। आप इसी पेज पर रहेंगे।" : "Okay. You can stay on this page.";
+      updateTranscript(voiceMessage);
+      voice.setState("ready");
+    }
   } else {
-    voice.stop();
+    if (!voice.alwaysListening) voice.stop();
   }
 }
 
@@ -1167,8 +1464,10 @@ async function initializeUserSession() {
     authErrorKey = "authServiceUnavailable";
   }
   setUserScope(authUser?.sub || null);
+  if (!authUser) sessionStorage.removeItem("nirikshan-selected-login-role");
   if (authUser && (currentRoute() === "login" || currentRoute() === "register")) {
-    navigate("welcome", { replace: true });
+    const role = activeRole();
+    navigate(role ? homeRoute(role) : "welcome", { replace: true });
   }
   authReady = true;
   render();
@@ -1186,8 +1485,10 @@ function downloadJson(data, filename) {
 
 subscribe(render);
 onRouteChange(() => {
-  voice.stop();
+  if (voice.alwaysListening && window.speechSynthesis?.speaking) voice.stopRecognition();
+  else voice.stop();
   render();
 });
 render();
+announceSiteWelcome();
 initializeUserSession().catch(showError);

@@ -49,7 +49,7 @@ export function permissionPage(language, role, voiceState = "ready", message = "
   const t = key => translate(key, language);
   const stateText = voiceState === "denied" ? "permissionDenied" : voiceState === "unsupported" ? "permissionUnsupported" : "permissionWaiting";
   const content = `<section class="permission-step">
-      <div class="permission-brand"><img src="./assets/icons/brand.svg" alt="" width="44" height="44"><span>Nirikshan AI</span></div>
+      <div class="permission-brand"><img src="./assets/icons/brand.svg" alt="" width="44" height="44"><span>${language === "hi" ? "निरिक्षण सेतु" : "Nirikshan Setu"}</span></div>
       <div class="permission-mic" aria-hidden="true">${icon("mic", 34)}<span class="permission-wave"></span></div>
       <h2>${t("permissionHeroTitle")}</h2><p>${t("microphoneIntro")}</p>
       <div class="voice-state-message" role="status" aria-live="polite">${escape(message || (voiceState === "ready" ? "" : t(stateText)))}</div>

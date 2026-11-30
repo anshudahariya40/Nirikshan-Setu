@@ -180,6 +180,49 @@ test("Services page renders all service areas in English and Hindi", async () =>
   assert.match(hindiHtml, /बुनियादी ढाँचे का निरीक्षण/);
 });
 
+test("public information pages use the same platform navigation", async () => {
+  const expectedLinks = [
+    "/#/welcome",
+    "/how-it-works?lang=en",
+    "/services?lang=en",
+    "/who-can-use-it?lang=en",
+    "/how-it-works?lang=en#workflow-steps"
+  ];
+
+  for (const page of ["how-it-works", "services", "who-can-use-it"]) {
+    const response = await fetch(`${baseUrl}/${page}`);
+    const html = await response.text();
+    const navigation = html.match(/<nav class="landing-nav platform-navigation"[^>]*>([\s\S]*?)<\/nav>/);
+    assert.ok(navigation, `${page} should render the shared navigation`);
+    const links = [...navigation[1].matchAll(/<a class="landing-demo-link" href="([^"]+)"/g)]
+      .map(([, href]) => href);
+    assert.deepEqual(links, expectedLinks, `${page} should keep the shared link order`);
+    for (const href of links) {
+      const destination = new URL(href, baseUrl);
+      const destinationResponse = await fetch(`${destination.origin}${destination.pathname}${destination.search}`);
+      assert.equal(destinationResponse.status, 200, `${page} navigation destination ${href} should load`);
+    }
+  }
+});
+
+test("public information pages defer login links when a session cookie is present", async () => {
+  for (const page of ["how-it-works", "services", "who-can-use-it"]) {
+    const authenticated = await fetch(`${baseUrl}/${page}`, {
+      headers: { Cookie: "nirikshan_session=present" }
+    });
+    const authenticatedHtml = await authenticated.text();
+    const authenticatedLinks = authenticatedHtml.match(/<a\b[^>]*href="\/#\/login"[^>]*>/g) || [];
+    assert.ok(authenticatedLinks.length > 0, `${page} should have account action links`);
+    assert.ok(authenticatedLinks.every(link => /\shidden(?:\s|>)/.test(link)), `${page} should hide login links while checking a session`);
+    assert.match(authenticatedHtml, /\/js\/public-auth-navigation\.js/);
+
+    const anonymous = await fetch(`${baseUrl}/${page}`);
+    const anonymousHtml = await anonymous.text();
+    assert.ok((anonymousHtml.match(/<a\b[^>]*href="\/#\/login"[^>]*>/g) || [])
+      .every(link => !/\shidden(?:\s|>)/.test(link)), `${page} should show login links without a session cookie`);
+  }
+});
+
 test("unknown API paths return a JSON 404", async () => {
   const response = await fetch(`${baseUrl}/api/missing`);
   assert.equal(response.status, 404);
@@ -352,6 +395,51 @@ test("SMS OTP login queues through SMS Gate and consumes the code for a register
     assert.equal((await unknownAccountVerify.json()).user.name, "New Citizen");
   } finally {
     rejectSmsGateAuth = false;
+    if (previousUrl === undefined) delete process.env.SMSGATE_API_URL;
+    else process.env.SMSGATE_API_URL = previousUrl;
+    if (previousUsername === undefined) delete process.env.SMSGATE_USERNAME;
+    else process.env.SMSGATE_USERNAME = previousUsername;
+    if (previousPassword === undefined) delete process.env.SMSGATE_PASSWORD;
+    else process.env.SMSGATE_PASSWORD = previousPassword;
+  }
+});
+
+test("OTP send limits are tracked per phone number instead of sharing an IP quota", async () => {
+  const previousUrl = process.env.SMSGATE_API_URL;
+  const previousUsername = process.env.SMSGATE_USERNAME;
+  const previousPassword = process.env.SMSGATE_PASSWORD;
+  process.env.SMSGATE_API_URL = "https://api.sms-gate.app/3rdparty/v1";
+  process.env.SMSGATE_USERNAME = "test-smsgate-user";
+  process.env.SMSGATE_PASSWORD = "test-smsgate-password";
+  rejectSmsGateAuth = false;
+  try {
+    for (let index = 0; index < 6; index += 1) {
+      const response = await fetch(`${baseUrl}/api/auth/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: `98765432${String(index).padStart(2, "0")}`, name: "Citizen" })
+      });
+      assert.equal(response.status, 200);
+    }
+
+    const mobile = "9876543299";
+    for (let index = 0; index < 5; index += 1) {
+      await fetch(`${baseUrl}/api/auth/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile, name: "Citizen" })
+      });
+    }
+    const limited = await fetch(`${baseUrl}/api/auth/otp/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile, name: "Citizen" })
+    });
+    assert.equal(limited.status, 429);
+    assert.deepEqual(await limited.json(), {
+      error: "OTP requests are temporarily limited. Try again later."
+    });
+  } finally {
     if (previousUrl === undefined) delete process.env.SMSGATE_API_URL;
     else process.env.SMSGATE_API_URL = previousUrl;
     if (previousUsername === undefined) delete process.env.SMSGATE_USERNAME;

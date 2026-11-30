@@ -170,13 +170,36 @@ export function reportViewPage(language, role, profile, report, demo = false) {
 }
 
 export function historyPage(language, role, profile, reports, drafts, draftMode = false, demo = false) {
+  const requestedView = new URLSearchParams(location.hash.split("?")[1] || "").get("view");
+  if (role === "citizen" && !demo && !draftMode && requestedView === "downloads") {
+    return reportsDownloadsPage(language, role, profile, reports, demo);
+  }
   const t = key => translate(key, language);
   const tabs = `<div class="segmented-control"><a href="#/history" ${draftMode ? "" : 'aria-current="page"'}>${t("reportsTab")}</a><a href="#/history/drafts" ${draftMode ? 'aria-current="page"' : ""}>${t("draftsTab")}</a></div>`;
   const currentItems = draftMode ? drafts : reports;
   const rows = currentItems.length ? `<div class="report-list">${currentItems.map(item => `<article class="history-row">
     <span class="report-icon">${icon(draftMode ? "file" : "clipboard", 19)}</span>
-    <span class="report-summary"><strong>${escape(item.issue || item.category || t(draftMode ? "savedDrafts" : "reportTitle"))}</strong><small>${escape(item.location || t("notProvided"))} · ${escape(item.id)}</small></span>
+    <span class="report-summary"><strong>${escape(item.issue || item.category || t(draftMode ? "savedDrafts" : "reportTitle"))}</strong><small>${[item.category, item.location, item.id].filter(Boolean).map(escape).join(" · ") || t("notProvided")}</small>${draftMode && item.description ? `<small>${escape(item.description)}</small>` : ""}${draftMode ? `<small>${escape(item.evidence?.length ? `${item.evidence.length} ${t("reportEvidence")}` : t("emptyEvidence"))}${item.updatedAt ? ` · ${escape(new Date(item.updatedAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }))}` : ""}</small>` : ""}</span>
     ${draftMode ? `<button class="button button-secondary" data-action="resume-draft" data-id="${escape(item.id)}">${t("resumeDraft")}</button><button class="icon-button" aria-label="${t("deleteDraft")}" data-action="delete-draft" data-id="${escape(item.id)}">${icon("trash", 18)}</button>` : `<span class="status-chip">${t(statusKey(item.status))}</span><button class="button button-secondary" data-action="view-report" data-id="${escape(item.id)}">${t("openReport")}</button>`}
   </article>`).join("")}</div>` : emptyState(t(draftMode ? "noDrafts" : "noReports"), t(draftMode ? "noSavedDrafts" : "reportHistoryEmpty"));
   return workspaceShell(language, role, "history", `<div class="page-heading"><h1>${t("historyTitle")}</h1><p>${t(demo ? "demoOnly" : "localOnlyRecords")}</p></div>${tabs}${rows}`, profile, demo);
+}
+
+export function reportsDownloadsPage(language, role, profile, reports = [], demo = false) {
+  const t = key => translate(key, language);
+  const items = reports.length ? reports.map(report => {
+    const date = Date.parse(report.createdAt);
+    const submitted = Number.isFinite(date) ? new Date(date).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const evidence = Array.isArray(report.evidence) ? report.evidence.find(item => /^data:image\/(?:png|jpe?g|webp|gif);/i.test(item?.dataUrl || "")) : null;
+    const viewRoute = `#/report/view/${demo ? "demo/" : ""}${encodeURIComponent(String(report.id || ""))}`;
+    return `<article class="citizen-download-card">
+      ${evidence ? `<img class="citizen-download-evidence" src="${escape(evidence.dataUrl)}" alt="${language === "hi" ? "शिकायत का जमा किया गया साक्ष्य" : "Submitted complaint evidence"}" loading="lazy">` : `<span class="citizen-download-placeholder" aria-hidden="true">${icon("file", 24)}</span>`}
+      <div class="citizen-download-copy"><span class="overline">${escape(report.id || "")}${submitted ? ` · ${escape(submitted)}` : ""}</span><h2>${escape(report.issue || report.category || t("reportTitle"))}</h2><p>${[report.category, report.location].filter(Boolean).map(escape).join(" · ") || t("notProvided")}</p><span class="status-chip">${t(statusKey(report.status))}</span></div>
+      <a class="button button-secondary" href="${viewRoute}">${icon("file", 17)}${language === "hi" ? "रिपोर्ट खोलें" : t("openReport")}</a>
+    </article>`;
+  }).join("") : emptyState(t("noReports"), t("reportHistoryEmpty"));
+  const content = `<header class="citizen-page-heading"><div><span class="overline">${language === "hi" ? "आपकी रिपोर्टें" : "YOUR REPORTS"}</span><h1>${language === "hi" ? "रिपोर्ट और डाउनलोड" : "Reports & Downloads"}</h1><p>${language === "hi" ? "आपकी जमा रिपोर्टें और उनके उपलब्ध डाउनलोड।" : "Open your submitted reports and the exports currently available for them."}</p></div></header>
+    <p class="notice notice-info">${t(demo ? "demoOnly" : "localOnlyRecords")}</p>
+    <section class="citizen-download-list" aria-label="${language === "hi" ? "आपकी जमा रिपोर्टें" : "Your submitted reports"}">${items}</section>`;
+  return workspaceShell(language, role, "history/downloads", content, profile, demo);
 }

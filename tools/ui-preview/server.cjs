@@ -5,13 +5,14 @@ const root = path.resolve(__dirname, '../..');
 const sources = new Set([
   'js/pages/home.js', 'js/pages/reports.js', 'js/pages/operations.js', 'js/pages/role-workspace.js', 'js/pages/settings.js', 'js/pages/directory.js',
   'js/components/workspace-shell.js', 'js/components/voice-assistant.js', 'js/components/navigation.js',
-  'js/components/app-header.js', 'js/components/feedback.js',
+  'js/components/app-header.js', 'js/components/feedback.js', 'js/components/civic-presentation.js',
   'js/services/report-schema.js', 'js/services/registration-schema.js', 'js/utils/dom.js', 'js/locales/en.js', 'js/locales/hi.js'
 ]);
 const css = new Set(['variables.css', 'global.css', 'components.css', 'layout.css', 'responsive.css']);
 const mime = { '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.html':'text/html; charset=utf-8', '.svg':'image/svg+xml', '.jpeg':'image/jpeg', '.png':'image/png' };
 const stateStub = `import en from '../locales/en.js'; import hi from '../locales/hi.js';
-export function translate(key, language='en') { return ({en,hi})[language]?.[key] ?? en[key] ?? key; }`;
+export function translate(key, language='en') { return ({en,hi})[language]?.[key] ?? en[key] ?? key; }
+export function getReports() { return []; }`;
 // This stub belongs only to the preview URL graph. Production modules are unchanged.
 const authStub = 'export function isAuthenticated() { return false; }';
 function createPreviewServer({ enabled = false, environment = process.env.NODE_ENV } = {}) {

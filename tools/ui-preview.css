@@ -1,0 +1,7 @@
+﻿.ui-preview-toolbar { position:sticky; z-index:50; top:0; display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; min-height:56px; padding:9px clamp(14px,3vw,36px); border-bottom:1px solid #d4ad57; background:#fff5d9; color:#163342; box-shadow:0 3px 12px #102d3d12; font:600 13px/1.4 "Segoe UI",sans-serif; }
+.ui-preview-toolbar strong { color:#8a5b0c; letter-spacing:.04em; text-transform:uppercase; }
+.ui-preview-toolbar label { display:flex; align-items:center; gap:8px; }
+.ui-preview-toolbar select { min-height:36px; padding:5px 32px 5px 10px; border:1px solid #d8c48f; border-radius:8px; background:white; color:#163342; font:inherit; }
+.ui-preview-toolbar a { display:inline-flex; min-height:36px; align-items:center; padding:6px 12px; border:1px solid #d8c48f; border-radius:8px; background:white; color:#163342; text-decoration:none; }
+.ui-preview-toolbar a:hover,.ui-preview-toolbar a:focus-visible { border-color:#8a5b0c; outline:2px solid #d8ad4d; outline-offset:2px; }
+.ui-preview-toolbar small { color:#566c77; font-weight:400; }

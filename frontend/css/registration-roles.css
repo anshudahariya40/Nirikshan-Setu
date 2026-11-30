@@ -73,3 +73,48 @@
 }
 @media(max-width:440px) { .premium-auth .draft-fields,.premium-auth .draft-review { grid-template-columns:minmax(0,1fr); } .premium-auth .draft-role-card { padding:12px; } }
 @media(prefers-reduced-motion:reduce) { .premium-auth .draft-slide { animation:none; } .premium-auth .draft-role-card { transition:none; } }
+
+/* Compact professional registration presentation, scoped to the existing register route. */
+.premium-auth:has(registration-flow) .auth-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; max-width:960px; margin:0 auto; }
+.premium-auth:has(registration-flow) .account-voice { position:relative; inset:auto; min-height:0; padding:16px 24px; overflow:hidden; border-radius:18px; background:radial-gradient(ellipse at 50% 43%,#e6a33413,transparent 28%),linear-gradient(180deg,#102d3d,#087f75); color:white; text-align:center; }
+.premium-auth:has(registration-flow) .account-voice-header { justify-content:center; margin:0; }
+.premium-auth:has(registration-flow) .account-voice-header .overline { display:none; }
+.premium-auth:has(registration-flow) .account-voice-header h2 { margin:0; color:white; font-size:clamp(22px,2vw,26px); }
+.premium-auth:has(registration-flow) .account-voice-emblem,.premium-auth:has(registration-flow) .account-civic-art,.premium-auth:has(registration-flow) .account-voice-transcript { display:none; }
+.premium-auth:has(registration-flow) .account-voice-body { display:flex; justify-content:center; margin:0; }
+.premium-auth:has(registration-flow) .account-voice-orbit { min-height:94px; width:100%; background:none; }
+.premium-auth:has(registration-flow) .account-mic { width:62px; height:62px; border-width:5px; box-shadow:0 0 20px #e6a33455,inset 0 0 12px #e6a33455; }
+.premium-auth:has(registration-flow) .account-mic svg { width:30px; height:30px; }
+.premium-auth:has(registration-flow) .auth-card { width:100%; padding:20px 24px; border-radius:16px; }
+.premium-auth:has(registration-flow) .auth-card > .auth-mark,.premium-auth:has(registration-flow) .auth-card > .overline,.premium-auth:has(registration-flow) .auth-card > h1 { display:none; }
+.premium-auth:has(registration-flow) registration-flow { margin-top:0; }
+.premium-auth:has(registration-flow) .draft-fields { gap:11px 16px; }
+.premium-auth:has(registration-flow) .draft-review-button { min-height:44px; margin-top:14px; }
+.premium-auth:has(registration-flow) .auth-shell { width:min(100% - 32px,1100px); }
+@media(max-width:780px) {
+ .premium-auth:has(registration-flow) .auth-layout { gap:12px; }
+ .premium-auth:has(registration-flow) .account-voice { padding:12px 16px; }
+ .premium-auth:has(registration-flow) .account-voice-orbit { min-height:76px; }
+ .premium-auth:has(registration-flow) .auth-card { padding:18px; }
+}
+@media(max-width:440px) {
+ .premium-auth:has(registration-flow) .auth-shell { width:calc(100% - 20px); }
+ .premium-auth:has(registration-flow) .draft-fields,.premium-auth:has(registration-flow) .draft-review { grid-template-columns:minmax(0,1fr); }
+}
+.premium-auth:has(registration-flow) .account-voice-header { flex-direction:column; gap:3px; }
+.premium-auth:has(registration-flow) .account-voice-header h2 { font-size:clamp(22px,2vw,26px); }
+.premium-auth:has(registration-flow) .registration-hero-lead { margin:0; color:#d9eeeb; font-size:14px; }
+.premium-auth:has(registration-flow) .draft-section { margin:14px 0 0; padding:16px 18px; border:1px solid #dce3e7; border-radius:14px; background:#fff; }
+.premium-auth:has(registration-flow) .draft-section h3 { margin:0 0 13px; padding-bottom:9px; border-bottom:1px solid #e4eaed; color:#102d3d; font-size:17px; }
+.premium-auth:has(registration-flow) .draft-section .draft-fields { gap:11px 16px; }
+.premium-auth:has(registration-flow) .draft-field:has([data-draft-field="name"]) { grid-column:1 / -1; }
+.premium-auth:has(registration-flow) .draft-intro { margin:5px 0 10px; }
+.premium-auth:has(registration-flow) .draft-step { min-height:36px; padding:4px 0 8px; border-bottom:1px solid #e4eaed; }
+.premium-auth:has(registration-flow) .draft-heading { margin:10px 0 4px; }
+.premium-auth:has(registration-flow) registration-flow button.text-link { min-height:36px; }
+.premium-auth:has(registration-flow) .account-voice { display:flex; flex-direction:column; padding:10px 20px; }
+.premium-auth:has(registration-flow) .account-voice-body { order:0; }
+.premium-auth:has(registration-flow) .account-voice-header { order:1; }
+.premium-auth:has(registration-flow) .account-voice-orbit { min-height:84px; }
+.premium-auth:has(registration-flow) .civic-footer { display:flex; justify-content:space-between; gap:12px; margin-top:12px; padding:14px 4px; border-top:1px solid #dce3e7; color:#536873; font-size:12px; }
+@media(max-width:440px) { .premium-auth:has(registration-flow) .civic-footer { flex-wrap:wrap; padding-inline:8px; } }

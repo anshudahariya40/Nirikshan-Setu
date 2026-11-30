@@ -1,0 +1,102 @@
+/* Citizen-focused civic homepage presentation. */
+.civic-home { min-height:100svh; background:#f1f5f8; color:#102d3d; font-family:"Segoe UI","Nirmala UI",sans-serif; }
+.civic-home * { box-sizing:border-box; }
+.civic-home .civic-hero { display:flex; flex-direction:column; align-items:center; width:95%; max-width:1440px; min-height:420px; margin:14px auto 0; padding:18px clamp(16px,3vw,36px) 24px; border-radius:18px; color:white; text-align:center; background:radial-gradient(ellipse at 50% 43%,#e6a33413,transparent 28%),linear-gradient(180deg,#102d3d,#087f75); }
+.civic-home .civic-hero-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 18px; }
+.civic-home .civic-motion-control { display:inline-flex; align-items:center; gap:8px; min-height:44px; color:#e1eeed; font-size:12px; cursor:pointer; }
+.civic-home .civic-pause-motion { width:17px; height:17px; margin:0; accent-color:#e6a334; }
+.civic-home .civic-status { display:inline-flex; align-items:center; gap:8px; max-width:100%; min-height:34px; padding:6px 20px; border:1px solid #ffffff12; border-radius:999px; background:#173f50; color:#ffd180; font-size:13px; }
+.civic-home .civic-status::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:#e6a334; }
+.civic-home .civic-voice-stage { display:flex; align-items:center; justify-content:center; gap:clamp(22px,4vw,48px); width:100%; flex:1; min-height:224px; padding:46px 0; }
+.civic-home .civic-mic { position:relative; isolation:isolate; display:grid; place-items:center; flex:none; width:128px; height:128px; padding:20px; border:10px solid #e6a334; border-radius:50%; color:white; background:linear-gradient(135deg,#a47120,#405e40); box-shadow:0 0 24px #e6a33435,inset 0 0 14px #e6a33445; }
+.civic-home .civic-mic::before,.civic-home .civic-mic::after { position:absolute; inset:-24px; border:1px solid #e6a33435; border-radius:50%; content:""; pointer-events:none; }
+.civic-home .civic-mic::after { inset:-36px; }
+.civic-home .civic-mic-glow { position:absolute; z-index:-1; inset:-12px; border-radius:50%; box-shadow:0 0 28px 9px #e6a33465; opacity:.3; pointer-events:none; }
+.civic-home .civic-mic svg { width:56px; height:56px; }
+.civic-home .civic-mic:disabled { cursor:wait; opacity:.75; }
+.civic-home .civic-mic[aria-pressed="true"] { outline:3px solid #a5efd8; outline-offset:8px; }
+.civic-home .civic-wave { display:flex; align-items:center; justify-content:center; gap:7px; width:135px; height:72px; opacity:.5; pointer-events:none; }
+.civic-home .civic-wave i { display:block; width:5px; height:var(--bar); border-radius:3px; background:#238e86; transform-origin:center; }
+.civic-home .civic-wave i:nth-child(3n) { background:#e6a334; }
+.civic-home .civic-wave:last-child { transform:scaleX(-1); }
+.civic-home .civic-greeting { margin:0 0 14px; color:white; font-size:20px; font-weight:600; }
+.civic-home .civic-transcript { max-width:640px; margin:0 0 20px; overflow-wrap:anywhere; color:#e5f5f2; }
+.civic-home .civic-transcript:empty { display:none; }
+.civic-home .civic-commands { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; }
+.civic-home .civic-command { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:12px 26px; border:1px solid #ffffff08; border-radius:999px; background:#123e50; color:white; font-size:14px; font-weight:600; text-decoration:none; }
+.civic-home .civic-command svg { color:#e6b455; flex:none; }
+.civic-home .civic-command:hover { background:#102d3d; }
+.civic-home .civic-content { width:min(95%,920px); margin:auto; padding:32px 0 40px; }
+.civic-home .civic-intro { text-align:center; }
+.civic-home h1 { margin:0 0 20px; font-size:clamp(26px,3vw,32px); line-height:1.3; letter-spacing:-.025em; }
+.civic-home .civic-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:14px; }
+.civic-home .civic-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:11px 28px; border:1px solid #dce3e7; border-radius:999px; background:white; color:#102d3d; text-decoration:none; font-size:14px; font-weight:600; }
+.civic-home .civic-button-primary { background:#102d3d; border-color:#102d3d; color:white; }
+.civic-home .civic-button:hover { box-shadow:0 2px 8px #102d3d18; }
+.civic-home .civic-services { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:40px; }
+.civic-home .civic-card { overflow:hidden; border:1px solid #dce1e5; border-radius:20px; background:white; box-shadow:0 1px 1px #102d3d08; }
+.civic-home .civic-card img { display:block; width:100%; height:auto; aspect-ratio:5/3; object-fit:cover; background:#f7f2e8; }
+.civic-home .civic-card-copy { padding:18px 20px 20px; }
+.civic-home .civic-card h2 { display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:16px; font-weight:600; }
+.civic-home .civic-card h2 svg { flex:none; }
+.civic-home .civic-card p { margin:0; color:#4e5965; font-size:15px; line-height:1.5; }
+.civic-home .civic-process { display:flex; align-items:center; justify-content:space-around; width:min(100%,704px); margin:40px auto 0; padding:22px 28px; border:1px solid #dae2e7; border-radius:22px; background:#eaf0f4; list-style:none; }
+.civic-home .civic-process li { display:flex; flex:1; position:relative; flex-direction:column; align-items:center; gap:8px; font-size:14px; font-weight:600; }
+.civic-home .civic-step { display:grid; place-items:center; width:48px; height:48px; border:1px solid #dce3e7; border-radius:50%; background:white; }
+.civic-home .civic-process li:first-child .civic-step { border-color:#fff1c8; background:#fff1c8; }
+.civic-home .civic-process li:last-child .civic-step { border-color:#102d3d; background:#102d3d; color:white; }
+.civic-home .civic-process li > svg { position:absolute; right:-9px; top:28px; color:#687a88; }
+.civic-home .civic-returning { margin:28px auto 0; text-align:center; }
+.civic-home .civic-returning h2 { font-size:17px; }
+.civic-home .civic-returning .returning-row { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; }
+.civic-home .civic-returning select { max-width:100%; }
+.civic-home .civic-footer { display:flex; justify-content:space-between; gap:20px; padding:22px clamp(24px,5vw,80px); border-top:1px solid #dce3e7; font-size:12px; }
+.civic-home :is(a,button,select):focus-visible { outline:3px solid #b97612; outline-offset:4px; }
+.civic-home .civic-hero :is(a,button):focus-visible { outline-color:#fff1c8; }
+.civic-home .civic-pause-motion:focus-visible { outline:3px solid #fff1c8; outline-offset:4px; }
+@media(max-width:850px) {
+ .civic-home .civic-services { gap:14px; }
+ .civic-home .civic-card-copy { padding:16px; }
+}
+@media(max-width:650px) {
+ .civic-home .civic-hero { width:calc(100% - 24px); min-height:0; margin-top:12px; padding:14px 14px 24px; border-radius:16px; }
+ .civic-home .civic-voice-stage { flex:none; min-height:196px; gap:22px; padding:42px 0; }
+ .civic-home .civic-mic { width:112px; height:112px; border-width:9px; padding:16px; }
+ .civic-home .civic-mic::before { inset:-21px; }
+ .civic-home .civic-mic::after { inset:-29px; }
+ .civic-home .civic-wave { width:42px; gap:4px; }
+ .civic-home .civic-wave i { width:4px; flex:none; }
+ .civic-home .civic-wave i:nth-child(n+6) { display:none; }
+ .civic-home .civic-greeting { font-size:18px; }
+ .civic-home .civic-commands { width:100%; gap:10px; }
+ .civic-home .civic-command { padding:12px 18px; }
+ .civic-home .civic-content { width:calc(100% - 24px); padding-top:32px; }
+ .civic-home .civic-services { grid-template-columns:1fr; max-width:420px; margin:32px auto 0; gap:22px; }
+ .civic-home .civic-process { margin-top:36px; padding:22px 8px; }
+ .civic-home .civic-footer { padding:20px 16px; flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:no-preference) {
+ .civic-home .civic-button,.civic-home .civic-command { transition:background-color .18s,box-shadow .18s; }
+ .civic-home .civic-mic { transition:transform .2s; }
+ .civic-home .civic-mic:enabled:hover { transform:scale(1.025); }
+ /* Only existing active/idle states animate. Disabled, permission and error states stay still. */
+ .civic-home .civic-hero:is([data-voice-state="idle"],[data-voice-state="ready"],[data-voice-state="listening"],[data-voice-state="processing"],[data-voice-state="speaking"]) { --wave-motion:civic-home-wave; --ripple-motion:civic-home-ripple; --glow-motion:civic-home-glow; }
+ .civic-home .civic-hero { --wave-low:.66; --wave-high:.9; --wave-speed:2.4s; --ripple-speed:3.8s; --glow-peak:.55; }
+ .civic-home .civic-hero[data-voice-state="listening"] { --wave-low:.35; --wave-high:1.15; --wave-speed:1s; --ripple-speed:2.2s; --glow-peak:.85; }
+ .civic-home .civic-hero[data-voice-state="processing"] { --wave-low:.6; --wave-high:.8; --wave-speed:2.8s; --ripple-speed:4s; }
+ .civic-home .civic-hero[data-voice-state="speaking"] { --wave-low:.45; --wave-high:1; --wave-speed:1.6s; --ripple-speed:3s; --glow-peak:.65; }
+ .civic-home .civic-wave i { animation:var(--wave-motion,none) var(--wave-speed) ease-in-out infinite; animation-delay:-.35s; }
+ .civic-home .civic-wave i:nth-child(2n) { animation-duration:calc(var(--wave-speed) + .35s); animation-delay:-1.1s; }
+ .civic-home .civic-wave i:nth-child(3n) { animation-duration:calc(var(--wave-speed) + .65s); animation-delay:-.7s; }
+ .civic-home .civic-wave i:nth-child(5n) { animation-duration:calc(var(--wave-speed) + .15s); animation-delay:-1.65s; }
+ .civic-home .civic-wave:last-child i { animation-direction:reverse; }
+ .civic-home .civic-mic-glow { animation:var(--glow-motion,none) 3.6s ease-in-out infinite; }
+ .civic-home .civic-mic::before,.civic-home .civic-mic::after { animation:var(--ripple-motion,none) var(--ripple-speed) linear infinite; }
+ .civic-home .civic-mic::after { animation-delay:calc(var(--ripple-speed) * -.5); }
+ .civic-home .civic-hero:has(.civic-pause-motion:checked) :is(.civic-wave i,.civic-mic-glow),
+ .civic-home .civic-hero:has(.civic-pause-motion:checked) .civic-mic::before,
+ .civic-home .civic-hero:has(.civic-pause-motion:checked) .civic-mic::after { animation-play-state:paused; }
+}
+@keyframes civic-home-wave { 0%,100% { transform:scaleY(var(--wave-low)); } 50% { transform:scaleY(var(--wave-high)); } }
+@keyframes civic-home-glow { 0%,100% { opacity:.25; transform:scale(.97); } 50% { opacity:var(--glow-peak); transform:scale(1.04); } }
+@keyframes civic-home-ripple { 0% { transform:scale(.78); opacity:0; } 18% { opacity:.5; } 100% { transform:scale(1.12); opacity:0; } }

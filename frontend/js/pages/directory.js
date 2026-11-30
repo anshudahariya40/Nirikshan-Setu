@@ -37,7 +37,9 @@ export function directoryPage(language, role, profile, demoMode, filters = {}) {
     <a href="mailto:${encodeURIComponent(record.officialEmail)}?subject=${encodeURIComponent(record.authorityName)}">${t("emailCompose")}</a></article>`;
     }).join("")
     : emptyState(t("notVerified"), t("directoryUnavailable"));
-  const content = `<div class="page-heading"><div><h1>${t("directoryTitle")}</h1><p>${t("directoryLead")}</p></div></div>
+  const citizenContext = role === "citizen" ? `<section class="citizen-directory-context"><img src="./assets/images/citizen-service-centre.svg" alt="" loading="lazy"><div><span class="overline">${language === "hi" ? "नगरपालिका सेवाएँ" : "MUNICIPAL SERVICES"}</span><h2>${t("directoryTitle")}</h2><p>${t("directoryLead")}</p><span class="citizen-directory-location">${language === "hi" ? "आपकी प्रोफ़ाइल का क्षेत्र" : "Location from your profile"}: ${escape([profile?.city, profile?.district].filter(Boolean).join(", ") || t("notProvided"))}</span></div></section>` : "";
+  const pageHeading = citizenContext || `<div class="page-heading"><div><h1>${t("directoryTitle")}</h1><p>${t("directoryLead")}</p></div></div>`;
+  const content = `${pageHeading}
     <form class="directory-filters" id="directory-search">
       <label class="field">${t("authorityState")}<input name="state" value="${escape(filters.state)}"></label>
       <label class="field">${t("authorityCity")}<input name="city" value="${escape(filters.city)}"></label>

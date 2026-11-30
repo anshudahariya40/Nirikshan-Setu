@@ -52,6 +52,7 @@ Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQL
 - Browser-native speech recognition and synthesis are available when supported. Recognition requires a user gesture and microphone permission; the app does not simulate listening. Browser speech services may need network access.
 - The default observation interpreter is a limited local keyword parser, not an AI service. Review and correct extracted report fields before confirming.
 - Citizen complaints and inspector/contractor inspections can be drafted, reviewed, confirmed, stored locally, and exported as a user-generated PDF.
+- The authenticated citizen workspace provides complaint history and tracking, saved drafts, a municipal directory, report downloads, and account settings; it displays only profile-scoped records and verified directory data.
 - Judge demo records and work orders are stored separately from profile records.
 - Supervisor review, severity verification, sequential report status changes, and local work-order creation operate only on reports in the current local profile or demo scope.
 - Profile settings, language and voice preferences, local JSON export, and confirmed local-data deletion are available.
@@ -75,7 +76,7 @@ Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQL
 - `frontend/js/pages/` contains the welcome, onboarding, role-home, reporting, settings, directory and operations views.
 - `frontend/js/services/` contains local persistence, validation, limited interpretation, PDF and email adapters.
 - `frontend/js/voice/controller.js` wraps browser microphone permission, speech recognition and synthesis.
-- `backend/server.cjs` serves the frontend and Express API on the same port, including `GET /api/health`, registration, login, logout, and the session-protected `GET /api/auth/me`.
+- `backend/server.cjs` serves the frontend and Express API on the same port, including health checks, registration, password and SMS OTP login, logout, and the session-protected `GET /api/auth/me`.
 - `backend/views/how-it-works.ejs` renders the standalone, bilingual How it works page.
 - `backend/views/services.ejs` renders the standalone, bilingual Our services page.
 - `docker-compose.yml` starts the app with persistent SQLite storage for local account and complaint testing.

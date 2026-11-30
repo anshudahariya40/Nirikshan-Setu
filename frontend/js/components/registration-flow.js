@@ -38,6 +38,9 @@ export class RegistrationFlow extends HTMLElement {
         }
       }, { ...options, capture: true });
       this.render();
+      // Manual entry-page choice initializes only the existing ephemeral UI draft.
+      const entryRole = this.getAttribute("initial-ui-role");
+      if (entryRole && (draft.role !== entryRole || draft.stage === "roles")) this.selectRole(entryRole);
     });
   }
   disconnectedCallback() { this.abort?.abort(); }
@@ -123,7 +126,15 @@ export class RegistrationFlow extends HTMLElement {
       body+=`<p class="draft-intro">${this.t("registrationRoleVoiceHelp")}</p>`;
     } else {
       body+=`<button type="button" class="text-link" data-flow-action="back">${icon("arrowLeft",16)}${this.t("uiRegBackRoles")}</button>`;
-      if(draft.stage==="form")body+=`<p class="draft-intro">${this.t("uiRegEditable")}</p><form data-draft-form novalidate><div class="draft-fields">${roleFields(draft.role).map(key=>this.field(key)).join("")}</div>${Object.keys(draft.errors).length?`<p role="alert" class="form-error">${this.t("requiredMissing")}</p>`:""}${Object.keys(draft.proposals).length?`<p role="status">${this.t("uiRegResolve")}</p>`:""}<button type="submit" class="button button-primary draft-review-button">${this.t("uiRegReviewContinue")}${icon("arrow",18)}</button></form>`;
+      if(draft.stage==="form") {
+        const fields=roleFields(draft.role);
+        const personal=fields.filter(key=>commonRegistrationFields.includes(key));
+        const professional=fields.filter(key=>!commonRegistrationFields.includes(key));
+        body+=`<p class="draft-intro">${this.t("uiRegEditable")}</p><form data-draft-form novalidate>
+          <section class="draft-section" aria-labelledby="draft-personal-title"><h3 id="draft-personal-title">${this.t("uiRegPersonalDetails")}</h3><div class="draft-fields">${personal.map(key=>this.field(key)).join("")}</div></section>
+          ${professional.length?`<section class="draft-section" aria-labelledby="draft-professional-title"><h3 id="draft-professional-title">${this.t("uiRegProfessionalDetails")}</h3><div class="draft-fields">${professional.map(key=>this.field(key)).join("")}</div></section>`:""}
+          ${Object.keys(draft.errors).length?`<p role="alert" class="form-error">${this.t("requiredMissing")}</p>`:""}${Object.keys(draft.proposals).length?`<p role="status">${this.t("uiRegResolve")}</p>`:""}<button type="submit" class="button button-primary draft-review-button">${this.t("uiRegReviewContinue")}${icon("arrow",18)}</button></form>`;
+      }
       else body+=`<p class="draft-intro">${this.t("accountReviewCopy")}</p><dl class="draft-review">${roleFields(draft.role).map(key=>`<div><dt>${this.t(registrationFieldDefinitions[key][0])}</dt><dd>${escape(key==="organizationType"&&values()[key]?this.t(values()[key] === "government" ? "fieldGovernment" : "fieldPrivate"):values()[key]||"—")}</dd></div>`).join("")}</dl><button type="button" class="button button-secondary" data-flow-action="edit">${this.t("uiRegEdit")}</button><p class="notice notice-info">${this.t(draft.role==="citizen"?"uiRegCitizenHandoff":"uiRegProfessionalHandoff")}</p>`;
     }
     stage.innerHTML=`<div class="draft-slide">${body}</div>`;

@@ -58,9 +58,9 @@ const copy = language === "hi" ? {
   mainNavigation: "Main navigation",
   home: "Home",
   howItWorks: "How it works",
-  services: "Our services",
+  services: "Our Services",
   whoCanUseIt: "Who can use it",
-  signIn: "Login",
+  signIn: "Sign in",
   language: "Language",
   tagline: "Speak. Inspect. Act.",
   eyebrow: "CIVIC REPORTING & INSPECTION",
@@ -106,8 +106,11 @@ const copy = language === "hi" ? {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#102C3C" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi:wght@400;700&display=swap" rel="stylesheet" />
     <meta name="description" content="<%= copy.intro %>" />
-    <title><%= copy.services %> | Nirikshan AI</title>
+    <title><%= copy.services %> | <%= language === "hi" ? "निरिक्षण सेतु" : "Nirikshan Setu" %></title>
     <link rel="icon" href="/assets/icons/brand.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/css/variables.css" />
     <link rel="stylesheet" href="/css/global.css" />
@@ -115,25 +118,30 @@ const copy = language === "hi" ? {
     <link rel="stylesheet" href="/css/layout.css" />
     <link rel="stylesheet" href="/css/responsive.css" />
     <link rel="stylesheet" href="/css/registration-roles.css" />
+    <script type="module" src="/js/public-auth-navigation.js"></script>
   </head>
   <body class="services-page">
     <a class="skip-link" href="#main"><%= copy.skip %></a>
     <div class="services-shell">
-      <header class="how-it-works-header">
-        <a class="how-it-works-brand" href="/" aria-label="Nirikshan AI — <%= copy.tagline %>">
-          <img src="/assets/icons/brand.svg" width="44" height="44" alt="" />
-          <span><strong>Nirikshan AI</strong><small><%= copy.tagline %></small></span>
+      <header class="app-header public-site-header">
+        <a class="brand-link" href="/#/welcome" aria-label="<%= language === "hi" ? "निरिक्षण सेतु" : "Nirikshan Setu" %> — <%= copy.tagline %>">
+          <img src="/assets/icons/brand.svg" width="43" height="43" alt="" />
+          <span><strong><%= language === "hi" ? "निरिक्षण सेतु" : "Nirikshan Setu" %></strong><small><%= copy.tagline %></small></span>
         </a>
-        <nav class="how-it-works-nav" aria-label="<%= copy.mainNavigation %>">
-          <a href="/"><%= copy.home %></a>
-          <a href="/how-it-works?lang=<%= language %>"><%= copy.howItWorks %></a>
-          <a href="/services?lang=<%= language %>" aria-current="page"><%= copy.services %></a>
-          <a href="/who-can-use-it?lang=<%= language %>"><%= copy.whoCanUseIt %></a>
-          <a href="/#/login"><%= copy.signIn %></a>
+        <nav class="landing-nav platform-navigation" aria-label="<%= copy.mainNavigation %>">
+          <a class="landing-demo-link" href="/#/welcome"><%= copy.home %></a>
+          <a class="landing-demo-link" href="/how-it-works?lang=<%= language %>"><%= copy.howItWorks %></a>
+          <a class="landing-demo-link" href="/services?lang=<%= language %>" aria-current="page"><%= copy.services %></a>
+          <a class="landing-demo-link" href="/who-can-use-it?lang=<%= language %>"><%= language === "hi" ? copy.whoCanUseIt : "About" %></a>
+          <a class="landing-demo-link" href="/how-it-works?lang=<%= language %>#workflow-steps"><%= language === "hi" ? "सहायता" : "Help" %></a>
         </nav>
-        <div class="how-it-works-language" role="group" aria-label="<%= copy.language %>">
-          <a href="/services?lang=en" lang="en" <% if (language === "en") { %>aria-current="true"<% } %>>EN</a>
-          <a href="/services?lang=hi" lang="hi" <% if (language === "hi") { %>aria-current="true"<% } %>>हिन्दी</a>
+        <div class="header-tools">
+          <a class="landing-demo-link" href="/#/login" <%= hasSessionCookie ? "hidden" : "" %>><%= copy.signIn %></a>
+          <a class="landing-demo-link" href="/#/register" <%= hasSessionCookie ? "hidden" : "" %>><%= language === "hi" ? "पंजीकरण" : "Register" %></a>
+          <select class="language-picker" data-public-language-picker aria-label="<%= copy.language %>">
+            <option value="en" <%= language === "en" ? "selected" : "" %>>English</option>
+            <option value="hi" <%= language === "hi" ? "selected" : "" %>>हिन्दी</option>
+          </select>
         </div>
       </header>
 
@@ -199,10 +207,10 @@ const copy = language === "hi" ? {
           <div>
             <span class="services-section-label"><%= copy.ctaEyebrow %></span>
             <h2 id="services-cta-title"><%= copy.ctaTitle %></h2>
-            <p><%= copy.ctaText %></p>
+            <p data-auth-dashboard-copy><%= copy.ctaText %></p>
           </div>
           <div class="how-it-works-actions">
-            <a class="button button-primary" href="/#/login"><%= copy.signIn %></a>
+            <a class="button button-primary" href="/#/login" <%= hasSessionCookie ? "hidden" : "" %>><%= copy.signIn %></a>
             <a class="button button-secondary" href="/#/demo/roles"><%= copy.exploreDemo %></a>
           </div>
         </section>
