@@ -1,0 +1,230 @@
+<%
+const roleIcons = {
+  citizen: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  inspector: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 11h8m-8 4h6"/>',
+  worker: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18"/>',
+  supervisor: '<path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/>'
+};
+const copy = language === "hi" ? {
+  skip: "मुख्य सामग्री पर जाएँ",
+  mainNavigation: "मुख्य नेविगेशन",
+  home: "होम",
+  howItWorks: "यह कैसे काम करता है",
+  services: "हमारी सेवाएँ",
+  whoCanUseIt: "कौन उपयोग कर सकता है",
+  signIn: "लॉगिन",
+  language: "भाषा",
+  tagline: "बोलें। निरीक्षण करें। कार्रवाई करें।",
+  eyebrow: "स्थानीय कार्रवाई में हर भूमिका के लिए",
+  title: "आपकी भूमिका, स्पष्ट कार्रवाई।",
+  intro: "समुदाय के नागरिकों से लेकर फ़ील्ड टीमों और रिपोर्ट की समीक्षा करने वालों तक — हर किसी के लिए एक उपयुक्त कार्यक्षेत्र।",
+  roleCount: "भूमिकाएँ",
+  rolesEyebrow: "कौन क्या कर सकता है",
+  rolesTitle: "अलग-अलग ज़िम्मेदारियाँ। एक स्पष्ट तस्वीर।",
+  rolesIntro: "अपनी भूमिका के अनुसार काम चुनें। यह प्रोटोटाइप कार्यप्रवाह है, आधिकारिक पहचान या अनुमति नहीं।",
+  roles: [
+    {
+      icon: roleIcons.citizen,
+      badge: "समुदाय",
+      title: "नागरिक",
+      description: "अपने क्षेत्र की समस्या दर्ज करें और स्थानीय रिपोर्ट देखें।",
+      points: ["स्थानीय समस्या की जानकारी दें", "सहेजने से पहले विवरण जाँचें", "रिपोर्ट इसी ब्राउज़र में रखें"]
+    },
+    {
+      icon: roleIcons.inspector,
+      badge: "फ़ील्ड निरीक्षण",
+      title: "फ़ील्ड निरीक्षक",
+      description: "सार्वजनिक बुनियादी ढाँचे का निरीक्षण करें और स्पष्ट रिपोर्ट बनाएँ।",
+      points: ["स्थल पर किए गए अवलोकन दर्ज करें", "व्यवस्थित निरीक्षण रिपोर्ट बनाएँ", "समीक्षा के लिए विवरण तैयार करें"]
+    },
+    {
+      icon: roleIcons.worker,
+      badge: "रखरखाव",
+      title: "कार्यकर्ता",
+      description: "सौंपे गए रखरखाव कार्य देखें और फ़ील्ड से प्रगति अपडेट करें।",
+      points: ["सौंपे गए काम देखें", "काम की प्रगति अपडेट करें", "कार्य की स्थिति का स्थानीय रिकॉर्ड रखें"]
+    },
+    {
+      icon: roleIcons.supervisor,
+      badge: "केवल डेमो",
+      title: "पर्यवेक्षक",
+      description: "स्थानीय रिपोर्ट की समीक्षा करें। इस भूमिका की अनुमति सत्यापित नहीं है।",
+      points: ["स्थानीय रिपोर्ट देखें", "रिपोर्ट विवरण की समीक्षा करें", "डेमो भूमिका — आधिकारिक पहुँच नहीं"]
+    }
+  ],
+  noteTitle: "पहुँच और डेटा के बारे में",
+  noteText: "यह एक प्रोटोटाइप है। भूमिकाओं की पहचान या अनुमति सत्यापित नहीं होती, और रिपोर्ट सरकारी प्रणालियों को नहीं भेजी जातीं।",
+  ctaEyebrow: "शुरू करने के लिए तैयार?",
+  ctaTitle: "अपने काम के अनुसार भूमिका चुनें।",
+  ctaText: "लॉगिन करें या बिना साइन-अप के डेमो देखें।",
+  exploreDemo: "डेमो देखें",
+  footerNote: "प्रोटोटाइप: भूमिकाएँ और रिपोर्ट स्थानीय हैं; कोई सरकारी प्रणाली जुड़ी नहीं है।",
+  backHome: "होम पर वापस जाएँ"
+} : {
+  skip: "Skip to content",
+  mainNavigation: "Main navigation",
+  home: "Home",
+  howItWorks: "How it works",
+  services: "Our services",
+  whoCanUseIt: "Who can use it",
+  signIn: "Login",
+  language: "Language",
+  tagline: "Speak. Inspect. Act.",
+  eyebrow: "BUILT FOR EVERY PART OF LOCAL ACTION",
+  title: "A clear role for every kind of work.",
+  intro: "From community members and field teams to people reviewing local reports, there is a workspace for each responsibility.",
+  roleCount: "ROLE TYPES",
+  rolesEyebrow: "WHO DOES WHAT",
+  rolesTitle: "Different responsibilities. One clearer picture.",
+  rolesIntro: "Choose a view that fits your work. These are prototype workflows, not official identity or authorization.",
+  roles: [
+    {
+      icon: roleIcons.citizen,
+      badge: "COMMUNITY",
+      title: "Citizen",
+      description: "Report a problem in your neighbourhood and track your local reports.",
+      points: ["Describe a local concern", "Review details before saving", "Keep reports in this browser"]
+    },
+    {
+      icon: roleIcons.inspector,
+      badge: "FIELD INSPECTION",
+      title: "Field Inspector",
+      description: "Inspect civic infrastructure and generate clear reports.",
+      points: ["Record on-site observations", "Create structured inspection reports", "Prepare details for review"]
+    },
+    {
+      icon: roleIcons.worker,
+      badge: "MAINTENANCE",
+      title: "Worker",
+      description: "Manage assigned maintenance tasks and update progress from the field.",
+      points: ["View assigned tasks", "Update task progress", "Keep a local record of task status"]
+    },
+    {
+      icon: roleIcons.supervisor,
+      badge: "DEMO ONLY",
+      title: "Supervisor",
+      description: "Review local reports. Supervisor access is a demo role, not verified authorization.",
+      points: ["Review local reports", "Check report details", "Demo role — no official access"]
+    }
+  ],
+  noteTitle: "A note about access and data",
+  noteText: "This is a prototype. Roles and permissions are not verified, and reports are not submitted to government systems.",
+  ctaEyebrow: "READY TO BEGIN?",
+  ctaTitle: "Choose the role that fits your work.",
+  ctaText: "Log in to get started, or explore the demonstration without signing up.",
+  exploreDemo: "Explore demonstration",
+  footerNote: "Prototype only: roles and reports are local; no government system is connected.",
+  backHome: "Back to home"
+};
+%>
+<!doctype html>
+<html lang="<%= language %>">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102C3C" />
+    <meta name="description" content="<%= copy.intro %>" />
+    <title><%= copy.whoCanUseIt %> | Nirikshan AI</title>
+    <link rel="icon" href="/assets/icons/brand.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/registration-roles.css" />
+  </head>
+  <body class="who-page">
+    <a class="skip-link" href="#main"><%= copy.skip %></a>
+    <div class="who-shell">
+      <header class="how-it-works-header">
+        <a class="how-it-works-brand" href="/" aria-label="Nirikshan AI — <%= copy.tagline %>">
+          <img src="/assets/icons/brand.svg" width="44" height="44" alt="" />
+          <span><strong>Nirikshan AI</strong><small><%= copy.tagline %></small></span>
+        </a>
+        <nav class="how-it-works-nav" aria-label="<%= copy.mainNavigation %>">
+          <a href="/"><%= copy.home %></a>
+          <a href="/how-it-works?lang=<%= language %>"><%= copy.howItWorks %></a>
+          <a href="/services?lang=<%= language %>"><%= copy.services %></a>
+          <a href="/who-can-use-it?lang=<%= language %>" aria-current="page"><%= copy.whoCanUseIt %></a>
+          <a href="/#/login"><%= copy.signIn %></a>
+        </nav>
+        <div class="how-it-works-language" role="group" aria-label="<%= copy.language %>">
+          <a href="/who-can-use-it?lang=en" lang="en" <% if (language === "en") { %>aria-current="true"<% } %>>EN</a>
+          <a href="/who-can-use-it?lang=hi" lang="hi" <% if (language === "hi") { %>aria-current="true"<% } %>>हिन्दी</a>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="who-hero" aria-labelledby="who-title">
+          <div class="who-hero-copy">
+            <span class="who-eyebrow"><span></span><%= copy.eyebrow %></span>
+            <h1 id="who-title"><%= copy.title %></h1>
+            <p><%= copy.intro %></p>
+            <a class="button button-primary" href="#roles"><%= copy.rolesEyebrow %></a>
+          </div>
+          <div class="who-hero-art" aria-hidden="true">
+            <div class="who-hero-orbit who-hero-orbit-outer"></div>
+            <div class="who-hero-orbit who-hero-orbit-inner"></div>
+            <div class="who-hero-count"><strong>04</strong><span><%= copy.roleCount %></span></div>
+            <span class="who-hero-tag who-hero-tag-top"><%= copy.roles[0].title %></span>
+            <span class="who-hero-tag who-hero-tag-bottom"><%= copy.roles[3].title %></span>
+          </div>
+        </section>
+
+        <section class="who-section" id="roles" aria-labelledby="roles-title">
+          <div class="who-section-heading">
+            <div>
+              <span class="who-section-label"><%= copy.rolesEyebrow %></span>
+              <h2 id="roles-title"><%= copy.rolesTitle %></h2>
+              <p><%= copy.rolesIntro %></p>
+            </div>
+            <span class="who-role-count">01 <i></i> 04</span>
+          </div>
+          <div class="who-role-grid">
+            <% copy.roles.forEach((role, index) => { %>
+              <article class="who-role-card<%= index === 3 ? " who-role-card-demo" : "" %>">
+                <div class="who-role-card-top">
+                  <span class="who-role-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- role.icon %></svg>
+                  </span>
+                  <span class="who-role-index"><%= String(index + 1).padStart(2, "0") %></span>
+                </div>
+                <span class="who-role-badge"><%= role.badge %></span>
+                <h3><%= role.title %></h3>
+                <p class="who-role-description"><%= role.description %></p>
+                <ul>
+                  <% role.points.forEach(point => { %><li><span aria-hidden="true"></span><%= point %></li><% }); %>
+                </ul>
+              </article>
+            <% }); %>
+          </div>
+        </section>
+
+        <aside class="who-note" aria-labelledby="who-note-title">
+          <span class="who-note-mark" aria-hidden="true">i</span>
+          <div><h2 id="who-note-title"><%= copy.noteTitle %></h2><p><%= copy.noteText %></p></div>
+        </aside>
+
+        <section class="who-cta" aria-labelledby="who-cta-title">
+          <div>
+            <span class="who-section-label"><%= copy.ctaEyebrow %></span>
+            <h2 id="who-cta-title"><%= copy.ctaTitle %></h2>
+            <p><%= copy.ctaText %></p>
+          </div>
+          <div class="how-it-works-actions">
+            <a class="button button-primary" href="/#/login"><%= copy.signIn %></a>
+            <a class="button button-secondary" href="/#/demo/roles"><%= copy.exploreDemo %></a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer site-footer-contained">
+        <div class="site-footer-voice">
+          <span class="site-footer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p class="site-footer-copy"><strong><%= copy.tagline %></strong><span><%= language === "hi" ? "बेहतर शहरों की शुरुआत बातचीत से होती है।" : "Better cities begin with a conversation." %></span></p>
+        </div>
+        <p class="site-footer-note"><%= copy.footerNote %></p>
+      </footer>
+    </div>
+  </body>
+</html>

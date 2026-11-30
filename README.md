@@ -75,7 +75,7 @@ Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQL
 - `frontend/js/pages/` contains the welcome, onboarding, role-home, reporting, settings, directory and operations views.
 - `frontend/js/services/` contains local persistence, validation, limited interpretation, PDF and email adapters.
 - `frontend/js/voice/controller.js` wraps browser microphone permission, speech recognition and synthesis.
-- `backend/server.cjs` serves the frontend and Express API on the same port, including health checks, registration, password and SMS OTP login, logout, and the session-protected `GET /api/auth/me`.
+- `backend/server.cjs` serves the frontend and Express API on the same port, including `GET /api/health`, registration, login, logout, and the session-protected `GET /api/auth/me`.
 - `backend/views/how-it-works.ejs` renders the standalone, bilingual How it works page.
 - `backend/views/services.ejs` renders the standalone, bilingual Our services page.
 - `docker-compose.yml` starts the app with persistent SQLite storage for local account and complaint testing.

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 430" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Nirikshan AI civic inspection</title>
+  <desc id="desc">An illustrated Indian urban street with public buildings, trees, vehicles and a field inspector.</desc>
+  <defs>
+    <linearGradient id="sky" x1="310" y1="0" x2="310" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DDEFEB"/>
+      <stop offset=".72" stop-color="#F7FAF8"/>
+    </linearGradient>
+    <linearGradient id="road" x1="310" y1="250" x2="310" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#80959D"/>
+      <stop offset="1" stop-color="#526C77"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="430" rx="24" fill="url(#sky)"/>
+  <circle cx="506" cy="70" r="34" fill="#E9AA42" fill-opacity=".82"/>
+  <path d="M0 216c58-35 120-44 183-26 74 21 136 13 198-19 88-44 159-27 239 17v242H0V216Z" fill="#D3E4DF"/>
+  <path d="M35 128h132v137H35z" fill="#FFFFFF"/>
+  <path d="M35 128h132l-18-38H53l-18 38Z" fill="#087F72"/>
+  <path d="M53 153h30v112H53zm66 0h30v112h-30z" fill="#BFD9D4"/>
+  <path d="M104 174h26v91h-26z" fill="#102C3C" fill-opacity=".78"/>
+  <rect x="422" y="112" width="158" height="154" rx="4" fill="#FCFDFC"/>
+  <path d="m410 112 91-48 91 48H410Z" fill="#E9AA42"/>
+  <rect x="447" y="154" width="34" height="112" rx="3" fill="#BFD9D4"/>
+  <rect x="503" y="154" width="34" height="112" rx="3" fill="#BFD9D4"/>
+  <rect x="489" y="186" width="32" height="80" rx="16" fill="#102C3C" fill-opacity=".78"/>
+  <path d="M0 268c126-29 237-24 341 5 88 25 180 25 279-2v159H0V268Z" fill="url(#road)"/>
+  <path d="M0 309c131-24 242-16 346 11 92 24 183 20 274-7" stroke="#DCE7EA" stroke-width="8" stroke-dasharray="34 28"/>
+  <path d="M188 268h244l56 162H132l56-162Z" fill="#6D8791" fill-opacity=".38"/>
+  <g>
+    <circle cx="188" cy="196" r="30" fill="#087F72"/>
+    <rect x="180" y="223" width="16" height="62" rx="8" fill="#087F72"/>
+    <rect x="163" y="246" width="50" height="10" rx="5" fill="#087F72"/>
+  </g>
+  <g>
+    <circle cx="579" cy="204" r="26" fill="#087F72"/>
+    <rect x="572" y="228" width="14" height="54" rx="7" fill="#087F72"/>
+  </g>
+  <g transform="translate(82 246)">
+    <rect width="92" height="43" rx="14" fill="#FFFFFF"/>
+    <path d="m18 0 12-23h32l12 23H18Z" fill="#D9E9E6"/>
+    <circle cx="20" cy="43" r="12" fill="#102C3C"/>
+    <circle cx="72" cy="43" r="12" fill="#102C3C"/>
+  </g>
+  <g transform="translate(316 278)">
+    <circle cx="30" cy="20" r="18" fill="#B9785A"/>
+    <path d="M12 20c0-14 8-23 20-23 10 0 17 7 18 20-12-7-25-6-38 3Z" fill="#102C3C"/>
+    <path d="M10 42c5-10 35-10 41 0l9 55H2l8-55Z" fill="#087F72"/>
+    <path d="m17 97-8 49h16l12-49m10 0 9 49h16l-16-49" fill="#FFFFFF"/>
+    <rect x="21" y="139" width="15" height="34" rx="7" fill="#102C3C"/>
+    <rect x="41" y="139" width="15" height="34" rx="7" fill="#102C3C"/>
+    <path d="M0 64 78 54" stroke="#E9AA42" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(365 294)">
+    <circle cx="30" cy="30" r="29" fill="#087F72" fill-opacity=".12"/>
+    <circle cx="30" cy="30" r="20" fill="#087F72"/>
+    <rect x="18" y="18" width="24" height="42" rx="12" fill="#FFFFFF"/>
+    <path d="M12 42c0 10 36 10 36 0M30 60v11m-10 0h20" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M236 404c28-31 58-31 88 0m70 0c20-24 43-24 69 0" stroke="#9FB3BB" stroke-width="5" stroke-linecap="round"/>
+</svg>

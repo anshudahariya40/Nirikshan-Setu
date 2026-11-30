@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light;
+  --navy: #102C3C;
+  --teal: #087F72;
+  --teal-dark: #06665c;
+  --active-teal: #10B9A5;
+  --background: #F6F8F9;
+  --surface: #FFFFFF;
+  --amber: #E9AA42;
+  --critical: #C83F49;
+  --ink: #19333F;
+  --muted: #526873;
+  --line: #D7E1E5;
+  --mint: #EAF5F2;
+  --shadow: 0 10px 28px rgba(16, 44, 60, .08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --content-width: 1240px;
+  --font-sans: Inter, "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif;
+}

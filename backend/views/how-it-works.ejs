@@ -1,0 +1,207 @@
+<%
+const copy = language === "hi" ? {
+  skip: "मुख्य सामग्री पर जाएँ",
+  mainNavigation: "मुख्य नेविगेशन",
+  home: "होम",
+  howItWorks: "यह कैसे काम करता है",
+  services: "हमारी सेवाएँ",
+  whoCanUseIt: "कौन उपयोग कर सकता है",
+  signIn: "लॉगिन",
+  language: "भाषा",
+  tagline: "बोलें। निरीक्षण करें। कार्रवाई करें।",
+  eyebrow: "आवाज़ से नागरिक समस्या दर्ज करना",
+  title: "पाँच आसान चरणों में समस्या दर्ज करें",
+  intro: "बोली गई जानकारी को स्पष्ट, जाँची जा सकने वाली रिपोर्ट में बदलें, ताकि सही टीम उस पर कार्रवाई कर सके।",
+  seeSteps: "पाँच चरण देखें",
+  processEyebrow: "कार्यप्रवाह",
+  processTitle: "आपकी जानकारी से जाँची जा सकने वाली रिपोर्ट तक",
+  processIntro: "हर चरण में विवरण जाँचें और सुधारें, फिर रिपोर्ट सहेजें।",
+  steps: [
+    { title: "बोलें", description: "जो दिख रहा है, उसे अपने शब्दों में बताएँ।" },
+    { title: "जानकारी निकालें", description: "समस्या और स्थान की पहचान करें।" },
+    { title: "जाँचें", description: "सहेजने से पहले विवरण देखें और सुधारें।" },
+    { title: "रिपोर्ट बनाएँ", description: "जानकारी से एक व्यवस्थित रिकॉर्ड तैयार करें।" },
+    { title: "साझा करें", description: "रिपोर्ट अपने रिकॉर्ड में रखें और आगे की कार्रवाई के लिए तैयार करें।" }
+  ],
+  exampleEyebrow: "उदाहरण",
+  exampleTitle: "एक स्पष्ट जानकारी से रिपोर्ट की शुरुआत",
+  spokenLabel: "बोली गई जानकारी",
+  spokenText: "स्कूल के गेट के पास एमजी रोड पर गहरा गड्ढा है। इससे यातायात रुक रहा है।",
+  spokenHint: "स्वाभाविक भाषा में बताया गया",
+  reportLabel: "व्यवस्थित रिपोर्ट",
+  fields: [
+    { label: "श्रेणी", value: "सड़कें" },
+    { label: "स्थान", value: "एमजी रोड, स्कूल गेट के पास" },
+    { label: "गंभीरता", value: "उच्च" }
+  ],
+  ctaEyebrow: "अगला कदम",
+  ctaTitle: "अपनी जानकारी को कार्रवाई में बदलें।",
+  ctaText: "रिपोर्ट शुरू करने के लिए लॉगिन करें या पहले डेमो देखें।",
+  exploreDemo: "डेमो देखें",
+  footerNote: "प्रोटोटाइप: कोई सरकारी प्रणाली जुड़ी नहीं है।",
+  backHome: "होम पर वापस जाएँ"
+} : {
+  skip: "Skip to content",
+  mainNavigation: "Main navigation",
+  home: "Home",
+  howItWorks: "How it works",
+  services: "Our services",
+  whoCanUseIt: "Who can use it",
+  signIn: "Login",
+  language: "Language",
+  tagline: "Speak. Inspect. Act.",
+  eyebrow: "VOICE-FIRST CIVIC REPORTING",
+  title: "Report an issue in five simple steps",
+  intro: "Turn a spoken observation into a clear, reviewable report that the right team can act on.",
+  seeSteps: "See the five steps",
+  processEyebrow: "THE WORKFLOW",
+  processTitle: "From what you notice to a report you can review",
+  processIntro: "Check and correct the details at every step before you save a structured record.",
+  steps: [
+    { title: "Speak", description: "Describe what you see in your own words." },
+    { title: "Extract information", description: "Identify the issue and its location." },
+    { title: "Review", description: "Check and correct details before saving." },
+    { title: "Generate report", description: "Turn the details into a structured record." },
+    { title: "Share", description: "Keep a report ready for follow-up and action." }
+  ],
+  exampleEyebrow: "EXAMPLE",
+  exampleTitle: "A clear observation starts the report",
+  spokenLabel: "VOICE OBSERVATION",
+  spokenText: "There is a deep pothole near the school gate on MG Road. It is blocking traffic.",
+  spokenHint: "Described in natural language",
+  reportLabel: "STRUCTURED REPORT",
+  fields: [
+    { label: "Category", value: "Roads" },
+    { label: "Location", value: "MG Road, near school gate" },
+    { label: "Severity", value: "High" }
+  ],
+  ctaEyebrow: "YOUR NEXT STEP",
+  ctaTitle: "Turn your observation into action.",
+  ctaText: "Log in to start a report, or explore the demonstration first.",
+  exploreDemo: "Explore demonstration",
+  footerNote: "Prototype only. No government system is connected.",
+  backHome: "Back to home"
+};
+%>
+<!doctype html>
+<html lang="<%= language %>">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102C3C" />
+    <meta name="description" content="<%= copy.intro %>" />
+    <title><%= copy.howItWorks %> | Nirikshan AI</title>
+    <link rel="icon" href="/assets/icons/brand.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/registration-roles.css" />
+  </head>
+  <body class="how-it-works-page">
+    <a class="skip-link" href="#main"><%= copy.skip %></a>
+    <div class="how-it-works-shell">
+      <header class="how-it-works-header">
+        <a class="how-it-works-brand" href="/" aria-label="Nirikshan AI — <%= copy.tagline %>">
+          <img src="/assets/icons/brand.svg" width="44" height="44" alt="" />
+          <span><strong>Nirikshan AI</strong><small><%= copy.tagline %></small></span>
+        </a>
+        <nav class="how-it-works-nav" aria-label="<%= copy.mainNavigation %>">
+          <a href="/"><%= copy.home %></a>
+          <a href="/how-it-works?lang=<%= language %>" aria-current="page"><%= copy.howItWorks %></a>
+          <a href="/services?lang=<%= language %>"><%= copy.services %></a>
+          <a href="/who-can-use-it?lang=<%= language %>"><%= copy.whoCanUseIt %></a>
+          <a href="/#/login"><%= copy.signIn %></a>
+        </nav>
+        <div class="how-it-works-language" role="group" aria-label="<%= copy.language %>">
+          <a href="/how-it-works?lang=en" lang="en" <% if (language === "en") { %>aria-current="true"<% } %>>EN</a>
+          <a href="/how-it-works?lang=hi" lang="hi" <% if (language === "hi") { %>aria-current="true"<% } %>>हिन्दी</a>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="how-it-works-hero" aria-labelledby="how-it-works-title">
+          <div class="how-it-works-hero-copy">
+            <span class="how-it-works-eyebrow"><span></span><%= copy.eyebrow %></span>
+            <h1 id="how-it-works-title"><%= copy.title %></h1>
+            <p><%= copy.intro %></p>
+            <div class="how-it-works-actions">
+              <a class="button button-primary" href="/#/login"><%= copy.signIn %></a>
+              <a class="button button-secondary" href="#workflow-steps"><%= copy.seeSteps %></a>
+            </div>
+          </div>
+          <div class="how-it-works-visual" aria-hidden="true">
+            <div class="how-it-works-orbit"></div>
+            <div class="how-it-works-orbit how-it-works-orbit-inner"></div>
+            <div class="how-it-works-count"><strong>05</strong><span><%= language === "hi" ? "चरण" : "STEPS" %></span></div>
+            <div class="how-it-works-float how-it-works-float-start"><span>01</span><%= copy.steps[0].title %></div>
+            <div class="how-it-works-float how-it-works-float-end"><span>05</span><%= copy.steps[4].title %></div>
+          </div>
+        </section>
+
+        <section class="how-it-works-process" id="workflow-steps" aria-labelledby="workflow-title">
+          <div class="how-it-works-section-heading">
+            <div>
+              <span class="how-it-works-section-label"><%= copy.processEyebrow %></span>
+              <h2 id="workflow-title"><%= copy.processTitle %></h2>
+              <p><%= copy.processIntro %></p>
+            </div>
+            <span class="how-it-works-step-count">01 <i></i> 05</span>
+          </div>
+          <ol class="how-it-works-steps">
+            <% copy.steps.forEach((step, index) => { %>
+              <li class="how-it-works-step">
+                <span class="how-it-works-step-number"><%= String(index + 1).padStart(2, "0") %></span>
+                <h3><%= step.title %></h3>
+                <p><%= step.description %></p>
+              </li>
+            <% }); %>
+          </ol>
+        </section>
+
+        <section class="how-it-works-example" aria-labelledby="example-title">
+          <div class="how-it-works-example-heading">
+            <span class="how-it-works-section-label"><%= copy.exampleEyebrow %></span>
+            <h2 id="example-title"><%= copy.exampleTitle %></h2>
+          </div>
+          <div class="how-it-works-example-grid">
+            <article class="how-it-works-voice-card">
+              <span class="how-it-works-card-label"><%= copy.spokenLabel %></span>
+              <blockquote><%= copy.spokenText %></blockquote>
+              <span class="how-it-works-voice-hint"><%= copy.spokenHint %></span>
+            </article>
+            <article class="how-it-works-report-card">
+              <span class="how-it-works-card-label"><%= copy.reportLabel %></span>
+              <dl>
+                <% copy.fields.forEach(field => { %>
+                  <div><dt><%= field.label %></dt><dd><%= field.value %></dd></div>
+                <% }); %>
+              </dl>
+            </article>
+          </div>
+        </section>
+
+        <section class="how-it-works-cta" aria-labelledby="next-step-title">
+          <div>
+            <span class="how-it-works-section-label"><%= copy.ctaEyebrow %></span>
+            <h2 id="next-step-title"><%= copy.ctaTitle %></h2>
+            <p><%= copy.ctaText %></p>
+          </div>
+          <div class="how-it-works-actions">
+            <a class="button button-primary" href="/#/login"><%= copy.signIn %></a>
+            <a class="button button-secondary" href="/#/demo/roles"><%= copy.exploreDemo %></a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer site-footer-contained">
+        <div class="site-footer-voice">
+          <span class="site-footer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p class="site-footer-copy"><strong><%= copy.tagline %></strong><span><%= language === "hi" ? "बेहतर शहरों की शुरुआत बातचीत से होती है।" : "Better cities begin with a conversation." %></span></p>
+        </div>
+        <p class="site-footer-note"><%= copy.footerNote %></p>
+      </footer>
+    </div>
+  </body>
+</html>

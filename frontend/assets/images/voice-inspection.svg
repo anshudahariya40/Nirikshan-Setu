@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 390" fill="none" role="img" aria-labelledby="illustration-title illustration-desc">
+  <title id="illustration-title">Voice inspection preview</title>
+  <desc id="illustration-desc">A microphone with calm sound waves above a verified infrastructure report card.</desc>
+  <circle cx="260" cy="156" r="128" fill="#087F72" fill-opacity=".12"/>
+  <circle cx="260" cy="156" r="91" fill="#087F72" fill-opacity=".17"/>
+  <path d="M125 144c-18 25-18 50 0 75" stroke="#79C9BB" stroke-width="5" stroke-linecap="round"/>
+  <path d="M99 130c-26 34-26 68 0 102" stroke="#79C9BB" stroke-opacity=".72" stroke-width="4" stroke-linecap="round"/>
+  <path d="M395 144c18 25 18 50 0 75" stroke="#79C9BB" stroke-width="5" stroke-linecap="round"/>
+  <path d="M421 130c26 34 26 68 0 102" stroke="#79C9BB" stroke-opacity=".72" stroke-width="4" stroke-linecap="round"/>
+  <rect x="217" y="74" width="86" height="136" rx="43" fill="#087F72" stroke="#fff" stroke-opacity=".8" stroke-width="3"/>
+  <path d="M194 158v7a66 66 0 0 0 132 0v-7" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M260 230v31m-24 0h48" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <rect x="70" y="274" width="380" height="86" rx="16" fill="#fff" fill-opacity=".98"/>
+  <circle cx="111" cy="317" r="20" fill="#EAF5F2"/>
+  <path d="m102 317 6 6 12-13" stroke="#087F72" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148 302h159" stroke="#102C3C" stroke-opacity=".85" stroke-width="8" stroke-linecap="round"/>
+  <path d="M148 325h106" stroke="#647984" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/>
+  <rect x="328" y="302" width="89" height="29" rx="14.5" fill="#EAF5F2"/>
+  <path d="M344 317h12" stroke="#087F72" stroke-width="3" stroke-linecap="round"/>
+  <path d="M362 317h38" stroke="#087F72" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>
+</svg>

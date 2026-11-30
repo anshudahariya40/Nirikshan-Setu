@@ -1,0 +1,220 @@
+<%
+const serviceIcons = {
+  road: '<path d="m8 3-2 18m10-18 2 18M12 4v3m0 4v3m0 4v3"/>',
+  light: '<path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.5c.8.6 1.4 1.6 1.5 2.5h5c.1-.9.7-1.9 1.5-2.5A7 7 0 0 0 12 2Z"/>',
+  water: '<path d="M12 3C9.5 6.5 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-4-3-7.5-5.5-11Z"/>',
+  drain: '<path d="M3 8c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 14c2 2 4 2 6 0s4-2 6 0 4 2 6 0M3 20h18"/>',
+  inspection: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8 11h8m-8 4h6"/>',
+  waste: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/>',
+  building: '<path d="M4 21V8l8-5 8 5v13M8 12h2m4 0h2m-8 4h2m4 0h2m-6 5v-3h4v3"/>'
+};
+const copy = language === "hi" ? {
+  skip: "मुख्य सामग्री पर जाएँ",
+  mainNavigation: "मुख्य नेविगेशन",
+  home: "होम",
+  howItWorks: "यह कैसे काम करता है",
+  services: "हमारी सेवाएँ",
+  whoCanUseIt: "कौन उपयोग कर सकता है",
+  signIn: "लॉगिन",
+  language: "भाषा",
+  tagline: "बोलें। निरीक्षण करें। कार्रवाई करें।",
+  eyebrow: "नागरिक रिपोर्ट और निरीक्षण",
+  title: "ज़रूरी समस्याओं को सामने लाने का आसान तरीका।",
+  intro: "मोहल्ले की समस्याओं से लेकर फ़ील्ड निरीक्षण तक, सही सेवा चुनें और स्पष्ट, जाँची जा सकने वाली रिपोर्ट बनाएँ।",
+  serviceCount: "सेवा क्षेत्र",
+  serviceLabel: "07",
+  reporting: "समस्या रिपोर्ट",
+  inspection: "फ़ील्ड निरीक्षण",
+  areasShort: "क्षेत्र",
+  typesShort: "सेवा प्रकार",
+  exploreAreas: "सेवा क्षेत्र देखें",
+  areasEyebrow: "हमारी सेवाएँ",
+  areasTitle: "आपकी ज़रूरत के अनुसार सेवा",
+  areasIntro: "समस्या दर्ज करें या बुनियादी ढाँचे के निरीक्षण का व्यवस्थित रिकॉर्ड बनाएँ।",
+  serviceAreas: [
+    { icon: serviceIcons.road, kind: "समस्या रिपोर्ट", title: "सड़कें", description: "सड़क की समस्या और उस स्थान का विवरण दें जहाँ ध्यान देने की ज़रूरत है।" },
+    { icon: serviceIcons.light, kind: "समस्या रिपोर्ट", title: "स्ट्रीट लाइट", description: "सार्वजनिक स्थानों की रोशनी से जुड़ी समस्या दर्ज करें।" },
+    { icon: serviceIcons.water, kind: "समस्या रिपोर्ट", title: "जल आपूर्ति", description: "पानी से जुड़ी समस्या को स्पष्ट स्थान और विवरण के साथ दर्ज करें।" },
+    { icon: serviceIcons.drain, kind: "समस्या रिपोर्ट", title: "जल निकासी", description: "जल निकासी की समस्या और प्रभावित स्थान का रिकॉर्ड बनाएँ।" },
+    { icon: serviceIcons.inspection, kind: "फ़ील्ड निरीक्षण", title: "बुनियादी ढाँचे का निरीक्षण", description: "स्थल पर किए गए निरीक्षण और अवलोकन का व्यवस्थित रिकॉर्ड बनाएँ।" },
+    { icon: serviceIcons.waste, kind: "समस्या रिपोर्ट", title: "कचरा प्रबंधन", description: "कचरे से जुड़ी समस्या को समीक्षा के लिए स्पष्ट रूप से दर्ज करें।" },
+    { icon: serviceIcons.building, kind: "समस्या रिपोर्ट", title: "सार्वजनिक इमारतें", description: "साझा सार्वजनिक इमारतों की रखरखाव संबंधी जानकारी दर्ज करें।" }
+  ],
+  workflowEyebrow: "सोच-समझकर बनाया गया तरीका",
+  workflowTitle: "फ़ील्ड में भी सरल और स्पष्ट",
+  workflowPoints: [
+    { title: "बोलें या लिखें", description: "अपनी जानकारी स्वाभाविक रूप से बताएँ या फ़ॉर्म में भरें।" },
+    { title: "पहले जाँचें", description: "सहेजने से पहले विवरण देखें और सुधारें।" },
+    { title: "अपनी प्रति रखें", description: "आपकी रिपोर्ट इसी ब्राउज़र में सहेजी जाती है।" }
+  ],
+  ctaEyebrow: "अगला कदम",
+  ctaTitle: "अपनी जानकारी को कार्रवाई में बदलें।",
+  ctaText: "रिपोर्ट शुरू करने के लिए लॉगिन करें या पहले डेमो देखें।",
+  exploreDemo: "डेमो देखें",
+  footerNote: "प्रोटोटाइप: रिपोर्ट ब्राउज़र में सहेजी जाती हैं; कोई सरकारी प्रणाली जुड़ी नहीं है।",
+  backHome: "होम पर वापस जाएँ"
+} : {
+  skip: "Skip to content",
+  mainNavigation: "Main navigation",
+  home: "Home",
+  howItWorks: "How it works",
+  services: "Our services",
+  whoCanUseIt: "Who can use it",
+  signIn: "Login",
+  language: "Language",
+  tagline: "Speak. Inspect. Act.",
+  eyebrow: "CIVIC REPORTING & INSPECTION",
+  title: "A thoughtful way to surface what needs attention.",
+  intro: "From neighborhood concerns to field inspections, choose a service area and create a clear, reviewable record.",
+  serviceCount: "SERVICE AREAS",
+  serviceLabel: "07",
+  reporting: "ISSUE REPORT",
+  inspection: "FIELD INSPECTION",
+  areasShort: "AREAS",
+  typesShort: "REPORT TYPES",
+  exploreAreas: "Explore service areas",
+  areasEyebrow: "OUR SERVICES",
+  areasTitle: "Support for the places we share",
+  areasIntro: "Report a civic concern or create a structured record of an infrastructure inspection.",
+  serviceAreas: [
+    { icon: serviceIcons.road, kind: "ISSUE REPORT", title: "Roads", description: "Describe road concerns and where they need attention." },
+    { icon: serviceIcons.light, kind: "ISSUE REPORT", title: "Streetlights", description: "Record lighting concerns in public places." },
+    { icon: serviceIcons.water, kind: "ISSUE REPORT", title: "Water supply", description: "Capture water-related issues with a clear location and details." },
+    { icon: serviceIcons.drain, kind: "ISSUE REPORT", title: "Drainage", description: "Document drainage concerns and the locations that need attention." },
+    { icon: serviceIcons.inspection, kind: "FIELD INSPECTION", title: "Infrastructure inspection", description: "Document on-site observations in a structured inspection report." },
+    { icon: serviceIcons.waste, kind: "ISSUE REPORT", title: "Waste management", description: "Keep waste-related concerns clear, specific, and reviewable." },
+    { icon: serviceIcons.building, kind: "ISSUE REPORT", title: "Public buildings", description: "Record maintenance observations about shared civic buildings." }
+  ],
+  workflowEyebrow: "A THOUGHTFUL WORKFLOW",
+  workflowTitle: "Designed for clarity in the field",
+  workflowPoints: [
+    { title: "Speak or type", description: "Describe what you notice in your own words or use the form." },
+    { title: "Review first", description: "Check and correct the details before saving." },
+    { title: "Keep your copy", description: "Your report is saved in this browser." }
+  ],
+  ctaEyebrow: "YOUR NEXT STEP",
+  ctaTitle: "Turn your observation into action.",
+  ctaText: "Log in to start a report, or explore the demonstration first.",
+  exploreDemo: "Explore demonstration",
+  footerNote: "Prototype only: reports are saved in the browser and are not sent to government systems.",
+  backHome: "Back to home"
+};
+%>
+<!doctype html>
+<html lang="<%= language %>">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102C3C" />
+    <meta name="description" content="<%= copy.intro %>" />
+    <title><%= copy.services %> | Nirikshan AI</title>
+    <link rel="icon" href="/assets/icons/brand.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="/css/registration-roles.css" />
+  </head>
+  <body class="services-page">
+    <a class="skip-link" href="#main"><%= copy.skip %></a>
+    <div class="services-shell">
+      <header class="how-it-works-header">
+        <a class="how-it-works-brand" href="/" aria-label="Nirikshan AI — <%= copy.tagline %>">
+          <img src="/assets/icons/brand.svg" width="44" height="44" alt="" />
+          <span><strong>Nirikshan AI</strong><small><%= copy.tagline %></small></span>
+        </a>
+        <nav class="how-it-works-nav" aria-label="<%= copy.mainNavigation %>">
+          <a href="/"><%= copy.home %></a>
+          <a href="/how-it-works?lang=<%= language %>"><%= copy.howItWorks %></a>
+          <a href="/services?lang=<%= language %>" aria-current="page"><%= copy.services %></a>
+          <a href="/who-can-use-it?lang=<%= language %>"><%= copy.whoCanUseIt %></a>
+          <a href="/#/login"><%= copy.signIn %></a>
+        </nav>
+        <div class="how-it-works-language" role="group" aria-label="<%= copy.language %>">
+          <a href="/services?lang=en" lang="en" <% if (language === "en") { %>aria-current="true"<% } %>>EN</a>
+          <a href="/services?lang=hi" lang="hi" <% if (language === "hi") { %>aria-current="true"<% } %>>हिन्दी</a>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="services-hero" aria-labelledby="services-title">
+          <div class="services-hero-copy">
+            <span class="services-eyebrow"><span></span><%= copy.eyebrow %></span>
+            <h1 id="services-title"><%= copy.title %></h1>
+            <p><%= copy.intro %></p>
+            <a class="button button-primary" href="#service-areas"><%= copy.exploreAreas %></a>
+          </div>
+          <div class="services-hero-art" aria-hidden="true">
+            <div class="services-hero-ring services-hero-ring-outer"></div>
+            <div class="services-hero-ring services-hero-ring-inner"></div>
+            <div class="services-hero-number"><strong><%= copy.serviceLabel %></strong><span><%= copy.serviceCount %></span></div>
+            <span class="services-hero-tag services-hero-tag-top"><%= copy.reporting %></span>
+            <span class="services-hero-tag services-hero-tag-bottom"><%= copy.inspection %></span>
+          </div>
+        </section>
+
+        <section class="services-section" id="service-areas" aria-labelledby="service-areas-title">
+          <div class="services-section-heading">
+            <div>
+              <span class="services-section-label"><%= copy.areasEyebrow %></span>
+              <h2 id="service-areas-title"><%= copy.areasTitle %></h2>
+              <p><%= copy.areasIntro %></p>
+            </div>
+            <span class="services-area-count"><span><b>07</b><small><%= copy.areasShort %></small></span><i></i><span><b>02</b><small><%= copy.typesShort %></small></span></span>
+          </div>
+          <div class="services-grid">
+            <% copy.serviceAreas.forEach((service, index) => { %>
+              <article class="service-card">
+                <div class="service-card-top">
+                  <span class="service-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- service.icon %></svg>
+                  </span>
+                  <span class="service-index"><%= String(index + 1).padStart(2, "0") %></span>
+                </div>
+                <span class="service-kind"><%= service.kind %></span>
+                <h3><%= service.title %></h3>
+                <p><%= service.description %></p>
+              </article>
+            <% }); %>
+          </div>
+        </section>
+
+        <section class="services-workflow" aria-labelledby="services-workflow-title">
+          <div class="services-workflow-heading">
+            <span class="services-section-label"><%= copy.workflowEyebrow %></span>
+            <h2 id="services-workflow-title"><%= copy.workflowTitle %></h2>
+          </div>
+          <div class="services-workflow-grid">
+            <% copy.workflowPoints.forEach((point, index) => { %>
+              <article>
+                <span><%= String(index + 1).padStart(2, "0") %></span>
+                <div><h3><%= point.title %></h3><p><%= point.description %></p></div>
+              </article>
+            <% }); %>
+          </div>
+        </section>
+
+        <section class="services-cta" aria-labelledby="services-cta-title">
+          <div>
+            <span class="services-section-label"><%= copy.ctaEyebrow %></span>
+            <h2 id="services-cta-title"><%= copy.ctaTitle %></h2>
+            <p><%= copy.ctaText %></p>
+          </div>
+          <div class="how-it-works-actions">
+            <a class="button button-primary" href="/#/login"><%= copy.signIn %></a>
+            <a class="button button-secondary" href="/#/demo/roles"><%= copy.exploreDemo %></a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer site-footer-contained">
+        <div class="site-footer-voice">
+          <span class="site-footer-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p class="site-footer-copy"><strong><%= copy.tagline %></strong><span><%= language === "hi" ? "बेहतर शहरों की शुरुआत बातचीत से होती है।" : "Better cities begin with a conversation." %></span></p>
+        </div>
+        <p class="site-footer-note"><%= copy.footerNote %></p>
+      </footer>
+    </div>
+  </body>
+</html>

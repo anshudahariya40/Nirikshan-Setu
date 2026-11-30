@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nirikshan AI — Development Preview</title>
+  <link rel="icon" href="/assets/icons/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="/preview.css">
+  <script type="module" src="/preview.js"></script>
+</head>
+<body class="ui-preview">
+  <header class="preview-toolbar">
+    <strong>Development Preview</strong>
+    <a href="#/ui-preview">Preview launcher</a>
+    <label>Role <select id="preview-role"><option value="">Choose a role</option></select></label>
+    <label>Page <select id="preview-page"></select></label>
+    <label>Language <select id="preview-language"><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+    <label>Viewport <select id="preview-width"><option value="">Responsive</option><option value="360">360px</option><option value="375">375px</option><option value="390">390px</option><option value="768">768px</option><option value="1024">1024px</option><option value="1366">1366px</option><option value="1440">1440px</option></select></label>
+    <label>Data <select id="preview-data"><option value="empty">Empty</option><option value="sample">Sample report</option></select></label>
+    <span>Presentation only · No account · Actions disabled</span>
+  </header>
+  <iframe id="preview-viewport" title="Dashboard viewport preview" hidden></iframe>
+  <div id="preview-content"></div>
+  <p id="preview-announcement" class="visually-hidden" role="status"></p>
+</body>
+</html>
