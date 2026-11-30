@@ -547,6 +547,26 @@ export default {
   ,authContinue: "Create account"
   ,authInvalidCredentials: "The mobile number or password is incorrect."
   ,authRoleMismatch: "This account is not assigned to the selected role. Sign in using its assigned role, or contact your administrator to update the account role."
+  ,adminRoleRequestsTitle: "Staff role approvals"
+  ,adminRoleRequestsDescription: "Review role applications. Approval changes the applicant's account role immediately."
+  ,adminRoleRequestsLoading: "Loading role applications…"
+  ,adminRoleRequestsError: "Role applications could not be loaded. Refresh and try again."
+  ,adminOtpRequired: "The administrator must sign in with SMS OTP. Sign out and sign in again using the configured admin mobile number."
+  ,adminNoRoleRequests: "There are no pending role applications."
+  ,adminApproveRole: "Approve role"
+  ,adminRejectRole: "Reject"
+  ,adminRoleApproved: "Role approved. The applicant can now access the assigned dashboard."
+  ,adminRoleRejected: "Role application rejected."
+  ,roleRequestSubmitted: "Your account is active as a citizen. Your staff role application is pending administrator approval."
+  ,roleRequestReviewFailed: "The role application could not be reviewed. Refresh and try again."
+  ,applyForStaffRole: "Apply for a staff role"
+  ,roleApplicationTitle: "Apply for a staff role"
+  ,roleApplicationDescription: "Choose the staff role and submit your professional details for administrator approval."
+  ,roleApplicationReviewCopy: "Review these details before submitting your application."
+  ,roleApplicationSubmit: "Submit role application"
+  ,roleApplicationPendingCopy: "This application will be reviewed by the administrator. Your account remains a citizen until approval."
+  ,roleRequestAlreadyPending: "You already have a role application awaiting review."
+  ,roleRequestSubmitFailed: "The role application could not be submitted. Try again."
   ,authPasswordLength: "Use a password between 12 and 128 characters."
   ,authPasswordsMismatch: "The passwords do not match."
   ,authMobileAlreadyRegistered: "An account already uses this mobile number."
@@ -593,9 +613,9 @@ export default {
   signupRoleSupervisorCopy: "Manage field teams and inspections.",
   signupRoleOfficer: "Municipal Corporation Officer",
   signupRoleOfficerCopy: "Manage municipal operations.",
-  signupRoleAvailable: "Current signup flow",
-  signupRolePending: "Pending integration",
-  signupRoleLimit: "Only Citizen is available in the current signup flow. Other roles and voice role selection are pending integration. Choosing a role does not grant permissions.",
+  signupRoleAvailable: "Citizen access",
+  signupRolePending: "Administrator approval required",
+  signupRoleLimit: "Staff roles require administrator approval. Choosing a role does not grant access to its dashboard.",
   uiRegEmail: "Email address",
   uiRegLocality: "Area / Locality",
   uiRegSpecialization: "Inspection specialization",
@@ -628,7 +648,7 @@ export default {
   uiRegResolve: "Accept or dismiss the suggested corrections before continuing.",
   uiRegEdit: "Edit details",
   uiRegCitizenHandoff: "The existing secure signup sends only name, mobile number, district and city. The additional details remain in this page draft and will not be saved by that flow yet. Continue only if you are ready to leave this draft for secure signup.",
-  uiRegProfessionalHandoff: "Your details are ready to review. Secure submission for this role still needs backend integration. No account has been created and no permissions have been assigned. Your draft remains editable on this page.",
+  uiRegProfessionalHandoff: "Creating your account submits this role application for administrator review. Until approved, your account can access only the citizen dashboard.",
   uiRegGuide: "Choose your role, complete your details, then review them before secure registration. You can go back and edit without losing this page’s draft.",
   uiRegVoiceHint: "Type or edit your details at any time. Voice-guided updates appear here when the voice integration supplies structured information.",
   uiRegAwaiting: "Please provide",

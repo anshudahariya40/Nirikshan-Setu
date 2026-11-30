@@ -83,6 +83,56 @@ test("SQLite stores customer registrations, password hashes, and complaints", as
   })).status, "Reported");
 });
 
+test("staff role requests remain citizens until an admin approves them", async () => {
+  const applicantRegistration = validateRegistration({
+    name: "Inspector Applicant",
+    mobile: "9876543212",
+    district: "Pune",
+    city: "Pune"
+  });
+  const adminRegistration = validateRegistration({
+    name: "Site Admin",
+    mobile: "9876543213",
+    district: "Pune",
+    city: "Pune"
+  });
+  const admin = await store.createUser(adminRegistration, "$argon2id$admin-hash");
+  const { user, roleRequest } = await store.createUserWithRoleRequest(
+    applicantRegistration,
+    "$argon2id$applicant-hash",
+    "inspectionInspector",
+    {
+      organizationType: "government",
+      organization: "Pune Municipal Corporation",
+      department: "Roads",
+      specialization: "Bridge inspection"
+    }
+  );
+
+  assert.equal(user.role, "citizen");
+  assert.equal(roleRequest.requestedRole, "inspector");
+  assert.equal(roleRequest.applicant.name, "Inspector Applicant");
+  assert.equal((await store.listRoleRequests()).length, 1);
+  await assert.rejects(
+    () => store.createRoleRequest(user._id, "worker", {
+      organizationType: "government",
+      organization: "Pune Municipal Corporation",
+      workerId: "",
+      workCategory: "Road repair"
+    }),
+    error => error.statusCode === 409
+  );
+
+  const reviewed = await store.reviewRoleRequest(roleRequest.id, "approved", admin._id);
+  assert.equal(reviewed.status, "approved");
+  assert.equal((await store.findUserById(user._id)).role, "inspector");
+  assert.equal((await store.listRoleRequests()).length, 0);
+  await assert.rejects(
+    () => store.reviewRoleRequest(roleRequest.id, "rejected", admin._id),
+    error => error.statusCode === 409
+  );
+});
+
 test("SQLite stores salted OTP hashes and consumes a valid OTP only once", async () => {
   const otp = {
     mobile: "9876543210",

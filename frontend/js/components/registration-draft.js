@@ -21,10 +21,13 @@ export const registrationFieldDefinitions = {
 const optional = new Set(["employeeId", "workerId", "supervisorId", "officerId"]);
 export const fieldRequired = key => !optional.has(key);
 export const roleFields = role => [...commonRegistrationFields, ...(registrationRoles.find(item => item.id === role)?.fields || [])];
-export function validateDraft(role, values) {
+export function validateDraft(role, values, { includeCommon = true } = {}) {
   const errors = {};
   if (!registrationRoles.some(item => item.id === role)) return { role: "uiRegChooseRole" };
-  for (const key of roleFields(role)) {
+  const keys = includeCommon
+    ? roleFields(role)
+    : registrationRoles.find(item => item.id === role).fields;
+  for (const key of keys) {
     const value = String(values[key] || "").trim();
     if (!value) { if (fieldRequired(key)) errors[key] = "requiredField"; continue; }
     if (value.length > (key === "email" ? 254 : 120)) { errors[key] = "uiRegTooLong"; continue; }

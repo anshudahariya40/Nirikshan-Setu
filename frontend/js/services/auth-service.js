@@ -14,13 +14,10 @@ async function postAuth(path, payload) {
     body: JSON.stringify(payload)
   });
   if (!response.ok) {
-    const error = new Error("Authentication request failed.");
+    const result = await response.json().catch(() => ({}));
+    const error = new Error(result.error || "Authentication request failed.");
     error.status = response.status;
-    try {
-      error.code = (await response.json()).code;
-    } catch {
-      // Keep the HTTP status available when the server has no JSON error body.
-    }
+    error.code = result.code;
     throw error;
   }
   const result = await response.json();
@@ -50,10 +47,10 @@ export function isAuthenticated() {
   return Boolean(authenticatedUser);
 }
 
-export function login(phone = "", password = "") {
+export function login(phone = "", password = "", role = "") {
   const mobile = normalizeIndianMobile(phone);
   if (!mobile) throw new Error("Enter a valid Indian mobile number.");
-  return postAuth("/api/auth/login", { mobile, password });
+  return postAuth("/api/auth/login", { mobile, password, role });
 }
 
 export async function sendLoginOtp(phone, language = "en", name = "", resend = false) {
@@ -76,19 +73,71 @@ export async function sendLoginOtp(phone, language = "en", name = "", resend = f
   return response.json();
 }
 
-export function verifyLoginOtp(phone, code, name = "") {
+export function verifyLoginOtp(phone, code, name = "", role = "") {
   const mobile = normalizeIndianMobile(phone);
   const normalizedCode = normalizeOtpDigits(code);
   if (!mobile || !/^\d{6}$/.test(normalizedCode)) {
     throw new Error("Enter a valid mobile number and six-digit code.");
   }
-  return postAuth("/api/auth/otp/verify", { mobile, code: normalizedCode, name: String(name || "").trim() });
+  return postAuth("/api/auth/otp/verify", { mobile, code: normalizedCode, name: String(name || "").trim(), role });
 }
 
-export function register(registration, password) {
+export function register(registration, password, requestedRole = "", roleDetails = {}) {
   const mobile = normalizeIndianMobile(registration.mobile);
   if (!mobile) throw new Error("Enter a valid Indian mobile number.");
-  return postAuth("/api/auth/register", { ...registration, mobile, password });
+  return postAuth("/api/auth/register", {
+    ...registration,
+    mobile,
+    password,
+    ...(requestedRole ? { requestedRole, roleDetails } : {})
+  });
+}
+
+export async function listRoleRequests() {
+  const response = await fetch("/api/admin/role-requests", {
+    credentials: "same-origin",
+    cache: "no-store"
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    const error = new Error(result.error || "Could not load role applications.");
+    error.code = result.code;
+    throw error;
+  }
+  return (await response.json()).roleRequests;
+}
+
+export async function reviewRoleRequest(id, decision) {
+  const response = await fetch(`/api/admin/role-requests/${encodeURIComponent(id)}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    body: JSON.stringify({ decision })
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Could not review the role application.");
+  }
+  return (await response.json()).roleRequest;
+}
+
+export async function submitRoleApplication(requestedRole, details) {
+  const response = await fetch("/api/auth/role-requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    body: JSON.stringify({ requestedRole, details })
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    const error = new Error(result.error || "Could not submit the role application.");
+    error.status = response.status;
+    error.code = result.code;
+    throw error;
+  }
+  return (await response.json()).roleRequest;
 }
 
 export async function submitComplaint(complaint) {

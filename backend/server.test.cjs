@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
 const { after, before, test } = require("node:test");
 process.env.AUTH_TOKEN_SECRET = "unit-test-auth-token-secret-at-least-32-bytes";
 const { createApp } = require("./server.cjs");
@@ -6,6 +7,7 @@ const { createApp } = require("./server.cjs");
 function createTestStore() {
   const users = new Map();
   const complaints = [];
+  const roleRequests = [];
   let loginOtp = null;
   return {
     async checkDatabase() {},
@@ -13,9 +15,88 @@ function createTestStore() {
       if (users.has(registration.mobile)) {
         throw Object.assign(new Error("Duplicate mobile number."), { code: 11000 });
       }
-      const user = { _id: `test-user-${users.size + 1}`, ...registration, passwordHash };
+      const user = { _id: `test-user-${users.size + 1}`, role: "citizen", ...registration, passwordHash };
       users.set(user.mobile, user);
       return user;
+    },
+    async createUserWithRoleRequest(registration, passwordHash, requestedRole, details) {
+      const user = await this.createUser(registration, passwordHash);
+      const roleRequest = {
+        id: `test-role-request-${roleRequests.length + 1}`,
+        userId: user._id,
+        requestedRole,
+        details,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        applicant: {
+          name: user.name,
+          mobile: user.mobile,
+          district: user.district,
+          city: user.city
+        }
+      };
+      roleRequests.push(roleRequest);
+      return { user, roleRequest };
+    },
+    async createRoleRequest(userId, requestedRole, details) {
+      const user = [...users.values()].find(item => item._id === userId);
+      if (!user || user.role !== "citizen") {
+        throw Object.assign(new Error("This account cannot request another role."), { statusCode: user ? 409 : 404 });
+      }
+      if (roleRequests.some(item => item.userId === userId && item.status === "pending")) {
+        throw Object.assign(new Error("A role application is already awaiting review."), {
+          statusCode: 409,
+          code: "ROLE_REQUEST_PENDING"
+        });
+      }
+      const roleRequest = {
+        id: `test-role-request-${roleRequests.length + 1}`,
+        userId,
+        requestedRole,
+        details,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        applicant: {
+          name: user.name,
+          mobile: user.mobile,
+          district: user.district,
+          city: user.city
+        }
+      };
+      roleRequests.push(roleRequest);
+      return roleRequest;
+    },
+    async createRoleRequest(userId, requestedRole, details) {
+      const user = [...users.values()].find(item => item._id === userId);
+      if (!user) throw Object.assign(new Error("The applicant account was not found."), { statusCode: 404 });
+      if (user.role !== "citizen") {
+        throw Object.assign(new Error("This account already has an assigned role."), {
+          statusCode: 409,
+          code: "ROLE_ALREADY_ASSIGNED"
+        });
+      }
+      if (roleRequests.some(item => item.userId === userId && item.status === "pending")) {
+        throw Object.assign(new Error("A role application is already awaiting review."), {
+          statusCode: 409,
+          code: "ROLE_REQUEST_PENDING"
+        });
+      }
+      const roleRequest = {
+        id: `test-role-request-${roleRequests.length + 1}`,
+        userId,
+        requestedRole,
+        details,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+        applicant: {
+          name: user.name,
+          mobile: user.mobile,
+          district: user.district,
+          city: user.city
+        }
+      };
+      roleRequests.push(roleRequest);
+      return roleRequest;
     },
     async createCitizenUser(name, mobile) {
       if (users.has(mobile)) return users.get(mobile);
@@ -23,6 +104,7 @@ function createTestStore() {
         _id: `test-user-${users.size + 1}`,
         name,
         mobile,
+        role: "citizen",
         district: "",
         city: "",
         passwordHash: ""
@@ -76,6 +158,25 @@ function createTestStore() {
     },
     async findUserById(id) {
       return [...users.values()].find(user => user._id.toString() === id) || null;
+    },
+    async listRoleRequests() {
+      return roleRequests.filter(request => request.status === "pending");
+    },
+    async reviewRoleRequest(id, decision, adminId) {
+      const request = roleRequests.find(item => item.id === id);
+      if (!request) throw Object.assign(new Error("The role application was not found."), { statusCode: 404 });
+      if (request.status !== "pending") throw Object.assign(new Error("Already reviewed."), { statusCode: 409 });
+      request.status = decision;
+      request.reviewedBy = adminId;
+      if (decision === "approved") {
+        const applicant = [...users.values()].find(user => user._id === request.userId);
+        applicant.role = request.requestedRole;
+      }
+      return request;
+    },
+    setUserRole(mobile, role) {
+      const user = users.get(mobile);
+      if (user) user.role = role;
     },
     async createComplaint(userId, report) {
       const complaint = { ...report, status: "Reported", createdAt: new Date().toISOString() };
@@ -281,6 +382,178 @@ test("login rejects a wrong password and accepts the matching password", async (
   assert.match(login.headers.get("set-cookie"), /HttpOnly/);
 });
 
+test("staff registration requires admin approval and role logins are enforced server-side", async () => {
+  const previousAdminMobile = process.env.ADMIN_MOBILE;
+  process.env.ADMIN_MOBILE = "9876543210";
+  try {
+    const registration = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Supervisor Applicant",
+        mobile: "9876543214",
+        district: "Pune",
+        city: "Pune",
+        password: "a secure supervisor passphrase",
+        requestedRole: "supervisor",
+        roleDetails: {
+          organizationType: "government",
+          organization: "Pune Municipal Corporation",
+          department: "Roads"
+        }
+      })
+    });
+    assert.equal(registration.status, 201);
+    const applicantCookie = registration.headers.get("set-cookie").split(";")[0];
+    assert.equal((await registration.json()).user.role, "citizen");
+
+    const preApprovalLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mobile: "9876543214",
+        password: "a secure supervisor passphrase",
+        role: "supervisor"
+      })
+    });
+    assert.equal(preApprovalLogin.status, 403);
+    assert.equal((await preApprovalLogin.json()).code, "AUTH_ROLE_MISMATCH");
+    assert.equal(preApprovalLogin.headers.get("set-cookie"), null);
+
+    const applicantAdminAttempt = await fetch(`${baseUrl}/api/admin/role-requests`, {
+      headers: { Cookie: applicantCookie }
+    });
+    assert.equal(applicantAdminAttempt.status, 403);
+
+    const adminPasswordLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mobile: "9876543210",
+        password: "an example secure passphrase",
+        role: "citizen"
+      })
+    });
+    assert.equal(adminPasswordLogin.status, 200);
+    const passwordOnlyAdminRequest = await fetch(`${baseUrl}/api/admin/role-requests`, {
+      headers: { Cookie: adminPasswordLogin.headers.get("set-cookie").split(";")[0] }
+    });
+    assert.equal(passwordOnlyAdminRequest.status, 403);
+    assert.equal((await passwordOnlyAdminRequest.json()).code, "ADMIN_OTP_REQUIRED");
+
+    const adminCode = "123456";
+    const adminSalt = "admin-role-review-otp";
+    await store.storeLoginOtp({
+      mobile: "9876543210",
+      name: "Test User",
+      salt: adminSalt,
+      codeHash: createHmac("sha256", process.env.AUTH_TOKEN_SECRET)
+        .update(`${adminSalt}${adminCode}`).digest("hex"),
+      expiresAt: Date.now() + 60_000,
+      sentAt: Date.now()
+    });
+    const adminLogin = await fetch(`${baseUrl}/api/auth/otp/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile: "9876543210", name: "Test User", code: adminCode, role: "citizen" })
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminCookie = adminLogin.headers.get("set-cookie").split(";")[0];
+    assert.equal((await adminLogin.json()).user.isAdmin, true);
+
+    const pending = await fetch(`${baseUrl}/api/admin/role-requests`, {
+      headers: { Cookie: adminCookie }
+    });
+    assert.equal(pending.status, 200);
+    const { roleRequests } = await pending.json();
+    assert.equal(roleRequests.length, 1);
+    assert.equal(roleRequests[0].requestedRole, "supervisor");
+
+    const approved = await fetch(`${baseUrl}/api/admin/role-requests/${roleRequests[0].id}/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({ decision: "approved" })
+    });
+    assert.equal(approved.status, 200);
+    assert.equal((await approved.json()).roleRequest.status, "approved");
+
+    const currentAccount = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Cookie: applicantCookie }
+    });
+    assert.equal((await currentAccount.json()).role, "supervisor");
+
+    const wrongRole = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mobile: "9876543214",
+        password: "a secure supervisor passphrase",
+        role: "inspector"
+      })
+    });
+    assert.equal(wrongRole.status, 403);
+    assert.equal((await wrongRole.json()).code, "AUTH_ROLE_MISMATCH");
+
+    const matchingRole = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mobile: "9876543214",
+        password: "a secure supervisor passphrase",
+        role: "supervisor"
+      })
+    });
+    assert.equal(matchingRole.status, 200);
+    assert.equal((await matchingRole.json()).user.role, "supervisor");
+
+    const existingCitizen = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Existing Citizen",
+        mobile: "9876543216",
+        district: "Pune",
+        city: "Pune",
+        password: "another secure citizen passphrase"
+      })
+    });
+    assert.equal(existingCitizen.status, 201);
+    const existingCitizenCookie = existingCitizen.headers.get("set-cookie").split(";")[0];
+    const existingRoleRequest = await fetch(`${baseUrl}/api/auth/role-requests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: existingCitizenCookie },
+      body: JSON.stringify({
+        requestedRole: "inspector",
+        details: {
+          organizationType: "government",
+          organization: "Pune Municipal Corporation",
+          department: "Roads",
+          specialization: "Road inspection"
+        }
+      })
+    });
+    assert.equal(existingRoleRequest.status, 202);
+    assert.equal((await existingRoleRequest.json()).roleRequest.status, "pending");
+    const duplicateRoleRequest = await fetch(`${baseUrl}/api/auth/role-requests`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: existingCitizenCookie },
+      body: JSON.stringify({
+        requestedRole: "supervisor",
+        details: {
+          organizationType: "government",
+          organization: "Pune Municipal Corporation",
+          department: "Roads"
+        }
+      })
+    });
+    assert.equal(duplicateRoleRequest.status, 409);
+    assert.equal((await duplicateRoleRequest.json()).code, "ROLE_REQUEST_PENDING");
+  } finally {
+    if (previousAdminMobile === undefined) delete process.env.ADMIN_MOBILE;
+    else process.env.ADMIN_MOBILE = previousAdminMobile;
+  }
+});
+
 test("SMS OTP login queues through SMS Gate and consumes the code for a registered account", async () => {
   const previousUrl = process.env.SMSGATE_API_URL;
   const previousUsername = process.env.SMSGATE_USERNAME;
@@ -393,6 +666,23 @@ test("SMS OTP login queues through SMS Gate and consumes the code for a register
     });
     assert.equal(unknownAccountVerify.status, 200);
     assert.equal((await unknownAccountVerify.json()).user.name, "New Citizen");
+
+    const roleOtpSend = await fetch(`${baseUrl}/api/auth/otp/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile: "9876543215", name: "Role Applicant", language: "en" })
+    });
+    assert.equal(roleOtpSend.status, 200);
+    const roleOtpCode = JSON.parse(smsRequests[smsRequests.length - 1].options.body)
+      .textMessage.text.match(/\b\d{6}\b/)[0];
+    const roleOtpVerify = await fetch(`${baseUrl}/api/auth/otp/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mobile: "9876543215", name: "Role Applicant", code: roleOtpCode, role: "inspector" })
+    });
+    assert.equal(roleOtpVerify.status, 403);
+    assert.equal((await roleOtpVerify.json()).code, "AUTH_ROLE_MISMATCH");
+    assert.equal(roleOtpVerify.headers.get("set-cookie"), null);
   } finally {
     rejectSmsGateAuth = false;
     if (previousUrl === undefined) delete process.env.SMSGATE_API_URL;

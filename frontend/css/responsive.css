@@ -471,6 +471,7 @@ input, select, textarea, button {
 
   .app-header .brand-link img { width: 36px; height: 36px; }
   .app-header .brand-link small { display: none; }
+  .app-header .authenticated-brand .authenticated-role-badge { display: block; }
 
   .authenticated-global-header > .authenticated-header-link {
     min-height: 36px;

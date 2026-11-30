@@ -6,12 +6,12 @@ import { icon } from "../utils/dom.js";
 const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // The caller supplies the existing form unchanged apart from visual labels.
-export function citizenLoginPage(language, form, voiceState, voiceMessage) {
+export function citizenLoginPage(language, form, voiceState, voiceMessage, selectedRoleLabel = "") {
   const t = key => translate(key,language);
   return `<div class="civic-home citizen-login-page">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/citizen-login.css">
-    ${appHeader(language,{roleSelectionFirst:true})}
+    ${appHeader(language,{roleSelectionFirst:true, selectedRoleLabel})}
     <main id="main" tabindex="-1">
       <section class="civic-hero" data-voice-state="${escape(voiceState)}" aria-labelledby="citizen-login-title">
         <div class="citizen-hero-topline"><a href="#/login?step=roles">${icon("arrowLeft",16)}${t("citizenBackRoles")}</a>

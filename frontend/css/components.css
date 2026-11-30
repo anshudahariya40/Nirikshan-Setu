@@ -297,6 +297,7 @@ button:disabled, .button:disabled { opacity: .58; cursor: not-allowed; transform
 .workspace-brand strong,.workspace-brand small,.workspace-profile strong,.workspace-profile small { display:block; }
 .workspace-brand strong { font-size:17px; letter-spacing:-.03em; }
 .workspace-brand small { margin-top:2px; color:#b7d3d7; font-size:10px; }
+.workspace-brand .workspace-role-badge { width:max-content; max-width:100%; margin-top:5px; padding:3px 8px; border:1px solid #f1aaaa; border-radius:7px; color:#a32424; background:#fff0f0; font-size:10px; font-weight:750; line-height:1.25; }
 .workspace-profile { display:flex; align-items:center; gap:10px; min-width:0; margin:0 0 14px; padding:10px; border:1px solid #ffffff24; border-radius:12px; background:#ffffff0b; }
 .profile-avatar { display:grid; flex:none; width:38px; height:38px; place-items:center; border-radius:50%; color:#064e55; background:#bde9e7; font-weight:800; }
 .workspace-profile span:last-child,.topbar-user span:last-child { min-width:0; }
@@ -348,7 +349,7 @@ button:disabled, .button:disabled { opacity: .58; cursor: not-allowed; transform
 @media(max-width:430px){.inspector-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.inspector-welcome-art{display:none}.inspector-location{font-size:10px}.inspector-content-grid{gap:10px}.inspector-voice-card{padding:14px}.inspector-voice-center{height:100px;gap:8px}.inspector-wave{gap:2px}.inspector-wave i{width:2px}.inspector-mic{width:66px;height:66px}.inspector-quick-links{grid-template-columns:minmax(0,1fr)}.inspector-record{grid-template-columns:26px minmax(0,1fr) auto;gap:7px}.inspector-record .record-icon{width:26px;height:26px}.inspector-record .severity-badge{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.inspector-voice-card *{animation:none!important;scroll-behavior:auto!important}}
 
-.topbar-user-menu { position:relative; }.topbar-user-menu > summary { list-style:none; cursor:pointer; }.topbar-user-menu > summary::-webkit-details-marker { display:none; }.profile-menu { position:absolute; z-index:30; top:calc(100% + 7px); right:0; min-width:150px; padding:6px; border:1px solid #dce6e9; border-radius:10px; background:white; box-shadow:0 8px 24px #102c3c18; }.profile-menu button { width:100%; min-height:38px; border:0; border-radius:7px; color:#9d2731; background:transparent; text-align:left; cursor:pointer; }.profile-menu button:hover { background:#fff2f2; }.topbar-icon:disabled { opacity:.5; cursor:not-allowed; }
+.topbar-user-menu { position:relative; }.topbar-user-menu > summary { list-style:none; cursor:pointer; }.topbar-user-menu > summary::-webkit-details-marker { display:none; }.profile-menu { position:absolute; z-index:30; top:calc(100% + 7px); right:0; min-width:150px; padding:6px; border:1px solid #dce6e9; border-radius:10px; background:white; box-shadow:0 8px 24px #102c3c18; }.profile-menu button { width:100%; min-height:38px; border:0; border-radius:7px; color:#9d2731; background:transparent; text-align:left; cursor:pointer; }.profile-menu button:hover { background:#fff2f2; }.profile-menu a { display:block; padding:10px 8px; border-radius:7px; color:var(--navy); text-decoration:none; }.profile-menu a:hover { background:#edf8f5; }.topbar-icon:disabled { opacity:.5; cursor:not-allowed; }
 
 /* Citizen pages share a full-width public header and the existing role drawer. */
 .citizen-workspace { display:block; min-height:100vh; background:var(--background); }
@@ -660,6 +661,7 @@ button:disabled, .button:disabled { opacity: .58; cursor: not-allowed; transform
 .authenticated-brand strong,.authenticated-brand small { display:block; }
 .authenticated-brand strong { line-height:1.1; }
 .authenticated-brand small { margin-top:3px; color:var(--teal-dark); font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+.authenticated-brand .authenticated-role-badge { width:max-content; max-width:100%; padding:3px 8px; border:1px solid #efb3b3; border-radius:7px; color:#a32424; background:#fff0f0; font-size:10px; font-weight:750; letter-spacing:0; line-height:1.25; text-transform:none; }
 .authenticated-header-link { display:inline-flex; min-height:40px; flex:none; align-items:center; justify-content:center; padding:7px 10px; border:1px solid var(--line); border-radius:10px; color:var(--navy); background:white; font-size:13px; font-weight:650; text-decoration:none; }
 .authenticated-header-link:hover { border-color:#8bc9bd; background:var(--mint); }
 .authenticated-global-header .platform-navigation { flex:1 1 420px; }

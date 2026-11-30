@@ -88,9 +88,9 @@ function clearSessionCookie(response) {
   );
 }
 
-async function createSessionToken(userId) {
+async function createSessionToken(userId, authMethod = "password") {
   const { SignJWT } = await import("jose");
-  return new SignJWT({})
+  return new SignJWT({ authMethod })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(sessionIssuer)
     .setAudience(sessionAudience)
@@ -101,11 +101,13 @@ async function createSessionToken(userId) {
 }
 
 function publicUser(user) {
+  const adminMobile = normalizeIndianMobile(process.env.ADMIN_MOBILE);
   return {
     sub: user._id.toString(),
     username: user.mobile,
     name: user.name,
     role: user.role || "citizen",
+    isAdmin: Boolean(adminMobile && normalizeIndianMobile(user.mobile) === adminMobile),
     mobile: user.mobile,
     district: user.district,
     city: user.city
@@ -187,6 +189,44 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
       clearSessionCookie(response);
       return response.status(401).json({ error: "Authentication required" });
     }
+  }
+
+  async function requireAdmin(request, response, next) {
+    const adminMobile = normalizeIndianMobile(process.env.ADMIN_MOBILE);
+    if (!adminMobile) {
+      return response.status(503).json({
+        code: "ADMIN_NOT_CONFIGURED",
+        error: "Role approvals are unavailable because ADMIN_MOBILE is not configured."
+      });
+    }
+    try {
+      const user = await store.findUserById(request.auth.sub);
+      if (!user) return response.status(401).json({ error: "Authentication required" });
+      if (normalizeIndianMobile(user.mobile) !== adminMobile) {
+        return response.status(403).json({ error: "Administrator access required." });
+      }
+      if (request.auth.authMethod !== "otp") {
+        return response.status(403).json({
+          code: "ADMIN_OTP_REQUIRED",
+          error: "The administrator must sign in with SMS OTP."
+        });
+      }
+      request.adminUser = user;
+      return next();
+    } catch (error) {
+      console.error("Could not verify the administrator account.", error);
+      return response.status(503).json({ error: "Account service unavailable" });
+    }
+  }
+
+  function getRequestedRole(request, response) {
+    if (request.body?.role === undefined || request.body.role === "") return "";
+    const role = userStore.normalizeWorkspaceRole(request.body.role);
+    if (!role) {
+      response.status(400).json({ error: "Choose a valid login role." });
+      return null;
+    }
+    return role;
   }
 
   async function getDummyPasswordHash() {
@@ -326,6 +366,8 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
   });
 
   app.post("/api/auth/otp/verify", otpVerifyLimiter, async (request, response) => {
+    const requestedRole = getRequestedRole(request, response);
+    if (requestedRole === null) return;
     const mobile = normalizeIndianMobile(request.body?.mobile);
     const digitZeroes = [0x30, 0x660, 0x6f0, 0x966, 0xff10];
     const code = typeof request.body?.code === "string"
@@ -373,7 +415,13 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
         }
         user = await store.createCitizenUser(name, mobile);
       }
-      const token = await createSessionToken(user._id.toString());
+      if (requestedRole && requestedRole !== (user.role || "citizen")) {
+        return response.status(403).json({
+          code: "AUTH_ROLE_MISMATCH",
+          error: "This account is not assigned to the selected role."
+        });
+      }
+      const token = await createSessionToken(user._id.toString(), "otp");
       setSessionCookie(response, token);
       response.set("Cache-Control", "no-store");
       return response.json({ user: publicUser(user) });
@@ -385,11 +433,21 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
 
   app.post("/api/auth/register", registrationLimiter, async (request, response) => {
     let registration;
+    let roleRequest = null;
     const password = request.body?.password;
     try {
       registration = validateRegistration(request.body);
       if (!validatePassword(password)) {
         throw passwordError(400, "Use a password between 12 and 128 characters.");
+      }
+      if (request.body?.requestedRole) {
+        if (!normalizeIndianMobile(process.env.ADMIN_MOBILE)) {
+          return response.status(503).json({
+            code: "ADMIN_NOT_CONFIGURED",
+            error: "Staff role applications are unavailable because ADMIN_MOBILE is not configured."
+          });
+        }
+        roleRequest = userStore.validateRoleRequest(request.body.requestedRole, request.body.roleDetails);
       }
     } catch (error) {
       return response.status(error.statusCode || 400).json({ error: error.message });
@@ -404,7 +462,9 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
     }
 
     try {
-      const user = await store.createUser(registration, passwordHash);
+      const user = roleRequest
+        ? (await store.createUserWithRoleRequest(registration, passwordHash, roleRequest.role, roleRequest.details)).user
+        : await store.createUser(registration, passwordHash);
       const token = await createSessionToken(user._id.toString());
       setSessionCookie(response, token);
       response.set("Cache-Control", "no-store");
@@ -412,6 +472,9 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
     } catch (error) {
       if (error.code === 11000) {
         return response.status(409).json({ error: "An account already uses this mobile number." });
+      }
+      if (error.statusCode === 400 || error.statusCode === 409) {
+        return response.status(error.statusCode).json({ error: error.message, code: error.code });
       }
       console.error("Could not create an account in SQLite.", error);
       return response.status(503).json({ error: "Account service unavailable" });
@@ -433,6 +496,8 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
   });
 
   app.post("/api/auth/login", loginLimiter, async (request, response) => {
+    const requestedRole = getRequestedRole(request, response);
+    if (requestedRole === null) return;
     const mobile = normalizeIndianMobile(request.body?.mobile);
     const password = request.body?.password;
     if (!validatePassword(password, true)) {
@@ -445,6 +510,12 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
       const passwordMatches = await argon2.verify(passwordHash, password);
       if (!user || !mobile || !passwordMatches) {
         return response.status(401).json({ error: "Invalid mobile number or password." });
+      }
+      if (requestedRole && requestedRole !== (user.role || "citizen")) {
+        return response.status(403).json({
+          code: "AUTH_ROLE_MISMATCH",
+          error: "This account is not assigned to the selected role."
+        });
       }
 
       const token = await createSessionToken(user._id.toString());
@@ -460,6 +531,60 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
   app.post("/api/auth/logout", (_request, response) => {
     clearSessionCookie(response);
     response.status(204).end();
+  });
+
+  app.post("/api/auth/role-requests", requireAuth, async (request, response) => {
+    if (!normalizeIndianMobile(process.env.ADMIN_MOBILE)) {
+      return response.status(503).json({
+        code: "ADMIN_NOT_CONFIGURED",
+        error: "Staff role applications are unavailable because ADMIN_MOBILE is not configured."
+      });
+    }
+    let roleRequest;
+    try {
+      roleRequest = await store.createRoleRequest(
+        request.auth.sub,
+        request.body?.requestedRole,
+        request.body?.details
+      );
+      response.set("Cache-Control", "no-store");
+      return response.status(202).json({ roleRequest });
+    } catch (error) {
+      if (error.statusCode === 400 || error.statusCode === 409) {
+        return response.status(error.statusCode).json({ error: error.message, code: error.code });
+      }
+      console.error("Could not submit a role application.", error);
+      return response.status(503).json({ error: "Role application service unavailable" });
+    }
+  });
+
+  app.get("/api/admin/role-requests", requireAuth, requireAdmin, async (_request, response) => {
+    try {
+      const roleRequests = await store.listRoleRequests();
+      response.set("Cache-Control", "no-store");
+      return response.json({ roleRequests });
+    } catch (error) {
+      console.error("Could not load role applications.", error);
+      return response.status(503).json({ error: "Role application service unavailable" });
+    }
+  });
+
+  app.post("/api/admin/role-requests/:requestId/review", requireAuth, requireAdmin, async (request, response) => {
+    try {
+      const roleRequest = await store.reviewRoleRequest(
+        request.params.requestId,
+        request.body?.decision,
+        request.adminUser._id
+      );
+      response.set("Cache-Control", "no-store");
+      return response.json({ roleRequest });
+    } catch (error) {
+      if (error.statusCode === 400 || error.statusCode === 404 || error.statusCode === 409) {
+        return response.status(error.statusCode).json({ error: error.message });
+      }
+      console.error("Could not review a role application.", error);
+      return response.status(503).json({ error: "Role application service unavailable" });
+    }
   });
 
   app.get("/how-it-works", (request, response) => {

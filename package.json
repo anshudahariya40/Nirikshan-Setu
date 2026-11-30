@@ -10,6 +10,7 @@
     "start": "node backend/server.cjs",
     "dev": "nodemon --watch backend --ext cjs,js,json backend/server.cjs",
     "test": "node --test",
+    "build:worker": "esbuild frontend/js/pages/worker-dashboard.jsx --bundle --format=esm --platform=browser --target=es2020 --minify --legal-comments=eof --outfile=frontend/js/pages/worker-dashboard.bundle.js",
     "ui-preview": "node tools/ui-preview-server.cjs"
   },
   "dependencies": {
@@ -18,9 +19,12 @@
     "ejs": "^7.0.2",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
-    "jose": "^5.10.0"
+    "jose": "^5.10.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "nodemon": "^3.1.14"
   },
   "allowScripts": {

@@ -30,18 +30,20 @@ export function resolveRoleEntry(text) {
 }
 
 export function roleLoginHref(role) {
-  return role === "citizen" ? "#/login" : `#/login?uiRole=${encodeURIComponent(role)}`;
+  return `#/login?uiRole=${encodeURIComponent(role)}`;
 }
 
 export function roleEntryPage(language, intent = "login", voiceState = "ready", voiceMessage = "") {
   const t = key => translate(key, language);
-  return `<civic-role-selection class="civic-home civic-role-page" language="${language}" intent="${intent === "register" ? "register" : "login"}">
+  const backHref = intent === "application" ? "#/home/citizen" : "#/welcome";
+  const entryIntent = intent === "register" || intent === "application" ? intent : "login";
+  return `<civic-role-selection class="civic-home civic-role-page" language="${language}" intent="${entryIntent}">
     <link rel="stylesheet" href="./css/homepage.css">
     <link rel="stylesheet" href="./css/role-selection.css">
     ${appHeader(language, { roleSelectionFirst: true })}
     <main id="main" tabindex="-1">
       <section class="civic-hero" data-voice-state="${voiceState}" aria-labelledby="role-entry-title">
-        <div class="role-entry-topline"><a href="#/welcome">${icon("arrowLeft",16)}${t("backWelcome")}</a>
+        <div class="role-entry-topline"><a href="${backHref}">${icon("arrowLeft",16)}${t("backWelcome")}</a>
           <div class="civic-hero-tools"><span class="civic-status" data-workspace-voice-state="${voiceState}" role="status" aria-live="polite">${t(`voiceState_${voiceState}`)}</span>
           <label class="civic-motion-control"><input type="checkbox" class="civic-pause-motion">${t("roleEntryPause")}</label></div>
         </div>
@@ -73,15 +75,18 @@ class CivicRoleSelection extends HTMLElement {
       if (!card || !this.contains(card)) return;
       const role = card.dataset.entryRole;
       if (!registrationRoles.some(item => item.id === role)) return;
-      const registering = this.getAttribute("intent") === "register";
-      if (role === "citizen") {
-        sessionStorage.removeItem("nirikshan-selected-login-role");
-        location.hash = "#/login";
+      const intent = this.getAttribute("intent");
+      const registering = intent === "register";
+      if (intent === "application") {
+        location.hash = role === "citizen"
+          ? "#/home/citizen"
+          : `#/role-application?uiRole=${encodeURIComponent(role)}`;
         return;
       }
-      // Carry the selected workspace through the login form as a UI preference.
-      // This does not create or change an authenticated account role.
-      sessionStorage.setItem("nirikshan-selected-login-role", role);
+      if (role === "citizen") {
+        location.hash = registering ? "#/register?uiRole=citizen" : "#/login?uiRole=citizen";
+        return;
+      }
       location.hash = registering ? `#/register?uiRole=${encodeURIComponent(role)}` : `#/login?uiRole=${encodeURIComponent(role)}`;
     }, { signal: this.abort.signal });
   }

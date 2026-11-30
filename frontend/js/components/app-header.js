@@ -49,7 +49,7 @@ export function authenticatedHeader(language, {
     ${showSidebarToggle ? `<button class="sidebar-toggle" type="button" data-action="toggle-sidebar" aria-controls="mobile-sidebar" aria-expanded="true" aria-label="${language === "hi" ? "नेविगेशन मेनू खोलें" : "Open role navigation"}"><span></span><span></span><span></span></button>` : ""}
     <a class="brand-link authenticated-brand" href="/#/welcome" aria-label="${brandName} — ${language === "hi" ? "मुख्य होम पेज खोलें" : "Open main home page"}">
       <img src="./assets/icons/brand.svg" alt="" width="43" height="43">
-      <span><strong>${brandName}</strong><small>${t("tagline")}</small></span>
+      <span class="authenticated-brand-copy"><strong>${brandName}</strong><small class="authenticated-role-badge">${roleLabel}</small></span>
     </a>
     ${platformNavigation(language, activeRoute)}
     <div class="topbar-actions header-tools">
@@ -62,21 +62,22 @@ export function authenticatedHeader(language, {
       ${languagePicker(language)}
       <details class="topbar-user-menu">
         <summary class="topbar-user"><span class="profile-avatar">${name.trim().slice(0, 1).toUpperCase()}</span><span><strong>${name}</strong><small>${roleLabel}</small></span><span aria-hidden="true">⌄</span></summary>
-        <div class="profile-menu"><button type="button" data-action="auth-logout">${t("signOut")}</button></div>
+        <div class="profile-menu">${role === "citizen" ? `<a href="#/role-application">${t("applyForStaffRole")}</a>` : ""}<button type="button" data-action="auth-logout">${t("signOut")}</button></div>
       </details>
     </div>
   </header>`;
 }
 
-export function appHeader(language, { role, profile, roleSelectionFirst = false, activeRoute = "" } = {}) {
+export function appHeader(language, { role, profile, roleSelectionFirst = false, activeRoute = "", selectedRoleLabel = "" } = {}) {
   const t = key => translate(key, language);
   const brandName = language === "hi" ? "निरिक्षण सेतु" : "Nirikshan Setu";
   if (isAuthenticated()) return authenticatedHeader(language, { role, profile, activeRoute });
-  return `<header class="app-header public-site-header">
+  return `<header class="app-header public-site-header ${selectedRoleLabel ? "has-selected-login-role" : ""}">
     <a class="brand-link" href="/#/welcome" aria-label="${brandName} — ${t("tagline")}">
       <img src="./assets/icons/brand.svg" alt="" width="43" height="43">
       <span><strong>${brandName}</strong><small>${t("tagline")}</small></span>
     </a>
+    ${selectedRoleLabel ? `<span class="selected-login-role authenticated-role-badge">${escape(selectedRoleLabel)}</span>` : ""}
     ${platformNavigation(language, activeRoute)}
     <div class="header-tools">
       <a class="landing-demo-link" href="/#/login${roleSelectionFirst ? "?step=roles" : ""}">${t("signIn")}</a>

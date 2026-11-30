@@ -1,4 +1,4 @@
-import { desktopSidebar } from "./navigation.js";
+import { desktopSidebar, mobileNavigation } from "./navigation.js";
 import { authenticatedHeader } from "./app-header.js";
 import { translate } from "../services/app-state.js";
 import { sharedVoiceAssistant } from "./voice-assistant.js";
@@ -16,15 +16,18 @@ export function workspaceShell(language, role, activeRoute, content, profile, de
   const voiceDock = activeRoute === "report/new" ? "" : sharedVoiceAssistant({ language, role, status: voiceState, transcript: voiceMessage, enabled: settings.voiceMode !== false });
   const citizen = role === "citizen";
   const inspector = role === "inspector";
-  return `<div class="workspace authenticated-workspace ${citizen ? "citizen-workspace" : ""} ${inspector ? "inspector-workspace" : ""} ${demoMode ? "workspace-demo" : ""}">
+  const supervisor = role === "supervisor";
+  const worker = role === "worker";
+  return `<div class="workspace authenticated-workspace ${citizen ? "citizen-workspace" : ""} ${inspector ? "inspector-workspace" : ""} ${supervisor ? "supervisor-workspace" : ""} ${demoMode ? "workspace-demo" : ""}">
     ${authenticatedHeader(language, { role, profile, settings, voiceState, showSidebarToggle: true, activeRoute })}
     <button class="mobile-sidebar-backdrop" type="button" data-action="close-sidebar" tabindex="-1" aria-label="${language === "hi" ? "साइडबार बंद करें" : "Close sidebar"}"></button>
     <div class="workspace-main authenticated-workspace-layout ${citizen ? "citizen-workspace-body" : ""}">
-      ${desktopSidebar(role, language, activeRoute, profile, !demoMode && (citizen || inspector || role === "municipal_officer"), demoMode)}
+      ${desktopSidebar(role, language, activeRoute, profile, !demoMode && (citizen || inspector || role === "municipal_officer" || worker), demoMode)}
       <main class="workspace-body" id="main">
         <div class="workspace-identity"><span>${translate("workspaceLabel", language)}${demoMode ? ` · ${translate("demoMode", language)}` : ""}</span><strong>${escape(profile?.name || profile?.ownerName || "")}</strong></div>
         ${content}${voiceDock}
       </main>
     </div>
+    ${worker ? mobileNavigation(role, language, activeRoute) : ""}
   </div>`;
 }

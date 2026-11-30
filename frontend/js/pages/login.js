@@ -1,4 +1,3 @@
-import { citizenLoginPage } from "./citizen-login.js";
 import { roleEntryPage } from "./role-selection.js";
 import { registrationRoles } from "../components/registration-draft.js";
 import "../components/registration-flow.js";
@@ -32,6 +31,8 @@ export function loginPage(language, authReady, errorKey = "", registering = fals
   const initialUiRole = registrationRoles.some(role => role.id === requestedRole) ? requestedRole : "";
   const citizenPresentation = !registering && (!initialUiRole || initialUiRole === "citizen");
   const t = key => translate(key, language);
+  const roleLabelKey = ({ citizen: "roleEntryCitizen", inspectionInspector: "roleEntryInspector", supervisor: "roleSupervisor", worker: "workerRole", municipalOfficer: "roleEntryOfficer" })[initialUiRole];
+  const roleName = roleLabelKey ? t(roleLabelKey) : "";
   const title = registering ? "authRegisterTitle" : "authTitle";
   const description = registering ? "authRegisterDescription" : "authDescription";
   const accountFields = [
@@ -74,7 +75,6 @@ export function loginPage(language, authReady, errorKey = "", registering = fals
       ${errors.credentials ? `<p class="notice notice-warning" role="alert">${t(errors.credentials)}</p>` : ""}
       <button class="button button-primary" type="submit" ${!authReady || errorKey || !otpSent || otpPending ? "disabled" : ""}>${t(citizenPresentation ? "citizenLoginButton" : "authVerifyOtp")}</button>
     </form>`;
-  if (citizenPresentation) return citizenLoginPage(language, loginActions, voiceState, voiceMessage);
   const registrationActions = `${errorKey
     ? `<p class="notice notice-warning" role="alert">${t(errorKey)}</p>`
     : !authReady ? `<p class="notice notice-info" role="status">${t("authChecking")}</p>` : ""}
@@ -88,7 +88,7 @@ export function loginPage(language, authReady, errorKey = "", registering = fals
   
   return `<main id="main" class="auth-page premium-auth">
     <div class="auth-shell">
-      ${appHeader(language, { showSignIn: false })}
+      ${appHeader(language, { showSignIn: false, selectedRoleLabel: roleName })}
       <a class="text-link auth-back" href="${registering ? "#/register?step=roles" : "#/welcome"}">${icon("arrowLeft",16)}${t(registering ? "uiRegBackRoles" : "backWelcome")}</a>
       <section class="auth-layout" aria-labelledby="auth-title">
         <aside class="account-voice" data-voice-state="${escape(voiceState)}" aria-labelledby="account-voice-title">

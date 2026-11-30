@@ -6,7 +6,7 @@ This prototype implements SQLite-backed customer accounts and complaints, SMS OT
 
 ## Run the full stack with Docker
 
-Copy the example environment file and set `AUTH_TOKEN_SECRET` to a cryptographically random value of at least 32 bytes:
+Copy the example environment file, set `AUTH_TOKEN_SECRET` to a cryptographically random value of at least 32 bytes, and set `ADMIN_MOBILE` to the website administrator's 10-digit Indian mobile number:
 
 ```powershell
 Copy-Item .env.example .env
@@ -40,6 +40,8 @@ npm test
 
 The login ID is the normalized 10-digit Indian mobile number. English and Hindi login use SMS OTP through SMS Gateway for Android Cloud Server mode. Set `SMSGATE_USERNAME` and `SMSGATE_PASSWORD` to the credentials shown in the Android app's Cloud Server section; the API base defaults to `https://api.sms-gate.app/3rdparty/v1` and can be overridden with `SMSGATE_API_URL`. Store actual credentials in an ignored local `.env` file, not `.env.example`. The integration uses Basic authentication and `POST /messages`; delivery requires an active Android gateway device. OTPs are stored as keyed, salted hashes in SQLite, expire after five minutes, allow up to five verification attempts, and can be used once. OTP requests are sent for any valid mobile number. Verification is rejected when no valid OTP exists.
 
+The account registered with `ADMIN_MOBILE` is the only account permitted to review staff-role applications. Create that account using the configured mobile number, then sign in with SMS OTP. New staff applicants submit their role details during signup; existing citizens can apply from the account menu. Until the administrator approves an application, the account remains a citizen and cannot sign in to a staff dashboard. Login requests are checked against the server-stored role, not the role selected in the browser.
+
 Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQLite database file, and implement account recovery before deploying for real users. The local Compose database is for development only.
 
 ## Implemented behavior
@@ -59,13 +61,13 @@ Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQL
 
 ## Explicit prototype limits
 
-- SQLite stores customer account credentials, registration details, and authenticated citizen complaints. Existing complaints saved in browser storage are not automatically migrated; new submissions are written to SQLite and remain available in the local workspace. The backend does not persist role profiles or inspection reports and does not provide government authorization, municipal submission, or official acknowledgement.
+- SQLite stores account credentials, server-assigned account roles, pending role applications, and authenticated citizen complaints. Existing complaints saved in browser storage are not automatically migrated; new submissions are written to SQLite and remain available in the local workspace. The backend does not persist inspection reports and does not provide government authorization, municipal submission, or official acknowledgement.
 - Registration does not independently verify mobile ownership; sign-in requires a one-time code sent to the registered mobile number. Account recovery and password reset are not implemented.
 - Keep `.env` out of source control. The local development database and app are not production identity infrastructure.
 - Browser-local storage is not a secure shared database. Per-account storage separation is a convenience, not server-side access control; do not store sensitive or regulated information in this prototype.
 - No authority directory contacts are seeded because official addresses have not been verified. An optional relative backend email-service adapter is prepared but not connected.
 - Contractor projects, organization-level access controls, worker directories, and cross-profile report sharing are unavailable.
-- Supervisor and government inspector roles are demonstrations only; permissions and identity are not verified.
+- Existing accounts are migrated as citizens. Staff-role applications require approval by the `ADMIN_MOBILE` account; approval changes the role used by server-side login checks. A selected role on the login screen cannot grant that role. The website administrator's mobile number must be protected as an account-recovery credential.
 - PDF pages are rendered locally as images so Hindi glyphs can use installed browser fonts. Reports are not official certificates.
 
 ## Project structure

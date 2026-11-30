@@ -7,7 +7,55 @@ const infrastructureCategories = [
   "Roads", "Streetlights", "Water supply", "Drainage", "Waste management",
   "Public sanitation", "Public buildings", "Other"
 ];
+const roleAliases = {
+  citizen: "citizen",
+  inspectionInspector: "inspector",
+  inspector: "inspector",
+  supervisor: "supervisor",
+  worker: "worker",
+  municipalOfficer: "municipal_officer",
+  municipal_officer: "municipal_officer"
+};
+const roleRequestFields = {
+  inspector: ["organizationType", "organization", "department", "employeeId", "specialization"],
+  supervisor: ["organizationType", "organization", "department", "supervisorId"],
+  worker: ["organizationType", "organization", "workerId", "workCategory"],
+  municipal_officer: ["municipalCorporation", "designation", "department", "officerId"]
+};
+const optionalRoleRequestFields = new Set(["employeeId", "supervisorId", "workerId", "officerId"]);
 let database;
+
+function normalizeWorkspaceRole(role) {
+  return typeof role === "string" ? roleAliases[role] || "" : "";
+}
+
+function validateRoleRequest(roleValue, details) {
+  const role = normalizeWorkspaceRole(roleValue);
+  const allowedFields = roleRequestFields[role];
+  if (!allowedFields || !details || typeof details !== "object" || Array.isArray(details)) {
+    throw Object.assign(new Error("Enter valid role application details."), { statusCode: 400 });
+  }
+  const sanitized = {};
+  for (const [key, value] of Object.entries(details)) {
+    if (!allowedFields.includes(key) || typeof value !== "string") {
+      throw Object.assign(new Error("Enter valid role application details."), { statusCode: 400 });
+    }
+    const text = value.trim();
+    if (text.length > 120 || /[\u0000-\u001f\u007f]/.test(text)) {
+      throw Object.assign(new Error("Enter valid role application details."), { statusCode: 400 });
+    }
+    if (text) sanitized[key] = text;
+  }
+  for (const key of allowedFields) {
+    if (!optionalRoleRequestFields.has(key) && !sanitized[key]) {
+      throw Object.assign(new Error("Enter valid role application details."), { statusCode: 400 });
+    }
+  }
+  if (sanitized.organizationType && !["government", "private"].includes(sanitized.organizationType)) {
+    throw Object.assign(new Error("Enter valid role application details."), { statusCode: 400 });
+  }
+  return { role, details: sanitized };
+}
 
 function normalizeIndianMobile(value) {
   const localized = String(value ?? "").replace(/[०-९]/g, digit => String("०१२३४५६७८९".indexOf(digit)));
@@ -149,6 +197,18 @@ function getDatabase() {
         attempts INTEGER NOT NULL DEFAULT 0,
         last_sent_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS role_requests (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        requested_role TEXT NOT NULL,
+        details_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        reviewed_by TEXT REFERENCES users(id),
+        created_at TEXT NOT NULL,
+        reviewed_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS role_requests_status_created
+        ON role_requests(status, created_at);
     `);
     const userColumns = database.prepare("PRAGMA table_info(users)").all();
     if (!userColumns.some(column => column.name === "role")) {
@@ -177,8 +237,7 @@ function userFromRow(row) {
   };
 }
 
-async function createUser(registration, passwordHash) {
-  const db = getDatabase();
+function insertUser(db, registration, passwordHash) {
   const now = new Date().toISOString();
   const id = randomUUID();
   try {
@@ -195,6 +254,79 @@ async function createUser(registration, passwordHash) {
   return userFromRow(db.prepare("SELECT * FROM users WHERE id = ?").get(id));
 }
 
+function insertRoleRequest(db, userId, role, details) {
+  const user = db.prepare("SELECT role FROM users WHERE id = ?").get(userId);
+  if (!user) throw Object.assign(new Error("The applicant account was not found."), { statusCode: 404 });
+  if (user.role !== "citizen") {
+    throw Object.assign(new Error("This account already has an assigned role."), {
+      statusCode: 409,
+      code: "ROLE_ALREADY_ASSIGNED"
+    });
+  }
+  const pending = db.prepare("SELECT id FROM role_requests WHERE user_id = ? AND status = 'pending'").get(userId);
+  if (pending) {
+    throw Object.assign(new Error("A role application is already awaiting review."), {
+      statusCode: 409,
+      code: "ROLE_REQUEST_PENDING"
+    });
+  }
+  const id = randomUUID();
+  const createdAt = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO role_requests (id, user_id, requested_role, details_json, status, created_at)
+    VALUES (?, ?, ?, ?, 'pending', ?)
+  `).run(id, userId, role, JSON.stringify(details), createdAt);
+  return db.prepare("SELECT * FROM role_requests WHERE id = ?").get(id);
+}
+
+function mapRoleRequest(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userId: row.user_id,
+    requestedRole: row.requested_role,
+    details: JSON.parse(row.details_json),
+    status: row.status,
+    createdAt: row.created_at,
+    reviewedAt: row.reviewed_at,
+    applicant: {
+      name: row.name,
+      mobile: row.mobile,
+      district: row.district,
+      city: row.city
+    }
+  };
+}
+
+function roleRequestWithApplicant(db, id) {
+  return db.prepare(`
+    SELECT r.*, u.name, u.mobile, u.district, u.city
+    FROM role_requests r
+    JOIN users u ON u.id = r.user_id
+    WHERE r.id = ?
+  `).get(id);
+}
+
+async function createUser(registration, passwordHash) {
+  return insertUser(getDatabase(), registration, passwordHash);
+}
+
+async function createUserWithRoleRequest(registration, passwordHash, roleValue, detailsValue) {
+  const { role, details } = validateRoleRequest(roleValue, detailsValue);
+  const db = getDatabase();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const user = insertUser(db, registration, passwordHash);
+    const savedRequest = insertRoleRequest(db, user._id, role, details);
+    const roleRequest = mapRoleRequest(roleRequestWithApplicant(db, savedRequest.id));
+    db.exec("COMMIT");
+    return { user, roleRequest };
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 async function createCitizenUser(name, mobile) {
   const db = getDatabase();
   const now = new Date().toISOString();
@@ -204,6 +336,62 @@ async function createCitizenUser(name, mobile) {
     VALUES (?, ?, ?, 'citizen', '', '', '', ?, ?)
   `).run(id, name, mobile, now, now);
   return userFromRow(db.prepare("SELECT * FROM users WHERE id = ?").get(id));
+}
+
+async function createRoleRequest(userId, roleValue, detailsValue) {
+  const { role, details } = validateRoleRequest(roleValue, detailsValue);
+  const db = getDatabase();
+  const savedRequest = insertRoleRequest(db, userId, role, details);
+  return mapRoleRequest(roleRequestWithApplicant(db, savedRequest.id));
+}
+
+async function listRoleRequests() {
+  const db = getDatabase();
+  return db.prepare(`
+    SELECT r.*, u.name, u.mobile, u.district, u.city
+    FROM role_requests r
+    JOIN users u ON u.id = r.user_id
+    WHERE r.status = 'pending'
+    ORDER BY r.created_at ASC
+  `).all().map(mapRoleRequest);
+}
+
+async function reviewRoleRequest(id, decision, adminId) {
+  if (!["approved", "rejected"].includes(decision)) {
+    throw Object.assign(new Error("Choose a valid review decision."), { statusCode: 400 });
+  }
+  const db = getDatabase();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const request = db.prepare("SELECT * FROM role_requests WHERE id = ?").get(id);
+    if (!request) throw Object.assign(new Error("The role application was not found."), { statusCode: 404 });
+    if (request.status !== "pending") {
+      throw Object.assign(new Error("This role application has already been reviewed."), { statusCode: 409 });
+    }
+    if (decision === "approved") {
+      const user = db.prepare("SELECT role FROM users WHERE id = ?").get(request.user_id);
+      if (!user || user.role !== "citizen") {
+        throw Object.assign(new Error("The applicant already has an assigned role."), { statusCode: 409 });
+      }
+      db.prepare("UPDATE users SET role = ?, updated_at = ? WHERE id = ?")
+        .run(request.requested_role, new Date().toISOString(), request.user_id);
+    }
+    const reviewedAt = new Date().toISOString();
+    const result = db.prepare(`
+      UPDATE role_requests
+      SET status = ?, reviewed_by = ?, reviewed_at = ?
+      WHERE id = ? AND status = 'pending'
+    `).run(decision, adminId, reviewedAt, id);
+    if (Number(result.changes) !== 1) {
+      throw Object.assign(new Error("This role application has already been reviewed."), { statusCode: 409 });
+    }
+    const reviewed = mapRoleRequest(roleRequestWithApplicant(db, id));
+    db.exec("COMMIT");
+    return reviewed;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 async function checkDatabase() {
@@ -330,10 +518,15 @@ module.exports = {
   closeDatabase,
   createComplaint,
   createUser,
+  createUserWithRoleRequest,
   createCitizenUser,
+  createRoleRequest,
   findUserById,
   setUserRole,
   findUserByMobile,
+  listRoleRequests,
+  normalizeWorkspaceRole,
+  reviewRoleRequest,
   storeLoginOtp,
   reserveLoginOtp,
   resendLoginOtp,
@@ -343,5 +536,6 @@ module.exports = {
   consumeLoginOtp,
   normalizeIndianMobile,
   validateComplaint,
-  validateRegistration
+  validateRegistration,
+  validateRoleRequest
 };

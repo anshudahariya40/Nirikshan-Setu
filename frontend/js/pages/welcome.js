@@ -54,7 +54,7 @@ export function welcomePage(language, profiles = [], role = null, profile = null
         <section class="civic-intro" aria-labelledby="civic-title">
           <h1 id="civic-title">${w.title}</h1>
           <div class="civic-actions">${isLoggedIn
-            ? `<a class="civic-button civic-button-primary" href="${dashboardLink}">${w.dashboard}</a>`
+            ? `<a class="civic-button civic-button-primary" href="${dashboardLink}" data-action="open-account-dashboard">${w.dashboard}</a>`
             : authReady
               ? `<a class="civic-button civic-button-primary" href="#/register?step=roles">${w.account}</a><a class="civic-button" href="#/login?step=roles">${w.login}</a>`
               : `<span class="civic-button" role="status">${language === "hi" ? "सत्र जाँचा जा रहा है…" : "Checking your session…"}</span>`}</div>

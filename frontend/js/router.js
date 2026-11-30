@@ -1,8 +1,8 @@
 const routes = new Set([
-  "welcome", "login", "register", "onboarding/roles", "onboarding/permission", "onboarding/registration", "onboarding/confirm",
+  "welcome", "login", "register", "admin/role-requests", "role-application", "onboarding/roles", "onboarding/permission", "onboarding/registration", "onboarding/confirm",
   "demo/roles", "home/citizen", "home/inspector", "home/contractor", "home/supervisor", "home/worker", "home/municipal_officer",
   "report/new", "report/review", "history", "history/drafts", "settings", "directory", "supervisor/review", "work-orders",
-  "projects", "team", "asset-map", "supervisor/verify", "workspace/supervisor/assign-work", "workspace/supervisor/team-management", "workspace/supervisor/analytics", "workspace/supervisor/progress", "workspace/municipal_officer/citizen-complaints", "workspace/municipal_officer/departments", "workspace/municipal_officer/inspection-reports", "workspace/municipal_officer/task-allocation", "workspace/municipal_officer/resolution-tracking", "workspace/municipal_officer/analytics"
+  "projects", "team", "asset-map", "supervisor/verify", "workspace/worker/navigation", "workspace/supervisor/assign-work", "workspace/supervisor/team-management", "workspace/supervisor/analytics", "workspace/supervisor/progress", "workspace/municipal_officer/citizen-complaints", "workspace/municipal_officer/departments", "workspace/municipal_officer/inspection-reports", "workspace/municipal_officer/task-allocation", "workspace/municipal_officer/resolution-tracking", "workspace/municipal_officer/analytics"
 ]);
 
 function validRoute(path) {

@@ -72,8 +72,8 @@ export function settingsPage(language, role, profile, settings = {}, demoMode = 
     <div class="settings-layout">${section("settings-voice-title", "mic", copy.voice, voice, "settings-voice-card")}${section("settings-accessibility-title", "settings", copy.accessibility, accessibility)}${section("settings-language-title", "repeat", copy.language, languageSection)}${section("settings-permissions-title", "shield", copy.permissions, permissions)}</div>
     ${section("settings-account-title", "user", copy.account, account, "settings-account-card")}
   </div>`;
-  return role === "citizen"
-    ? workspaceShell(language, role, "settings", content, profile, demoMode, voiceState, voiceMessage, settings)
+  return role === "citizen" || role === "worker"
+    ? workspaceShell(language, role, role === "worker" ? "worker/settings" : "settings", content, profile, demoMode, voiceState, voiceMessage, settings)
     : authenticatedPageShell(language, role, content, profile, settings);
 }
 
