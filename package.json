@@ -1,0 +1,28 @@
+{
+  "name": "nirikshan-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node backend/server.cjs",
+    "dev": "nodemon --watch backend --ext cjs,js,json backend/server.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "dotenv": "^16.4.7",
+    "ejs": "^7.0.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.5",
+    "jose": "^5.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "allowScripts": {
+    "argon2@0.45.2": true
+  }
+}

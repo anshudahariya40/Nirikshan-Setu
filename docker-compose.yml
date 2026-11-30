@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PORT: "3000"
+      SQLITE_DATABASE_PATH: /app/data/nirikshan.sqlite
+      AUTH_TOKEN_SECRET: ${AUTH_TOKEN_SECRET:-}
+      SMSGATE_USERNAME: ${SMSGATE_USERNAME:-}
+      SMSGATE_PASSWORD: ${SMSGATE_PASSWORD:-}
+      SMSGATE_API_URL: ${SMSGATE_API_URL:-https://api.sms-gate.app/3rdparty/v1}
+      NODE_ENV: production
+    volumes:
+      - sqlite-data:/app/data
+
+volumes:
+  sqlite-data:
