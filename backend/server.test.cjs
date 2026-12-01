@@ -200,6 +200,11 @@ const smsRequests = [];
 let rejectSmsGateAuth = false;
 const app = createApp({
   store,
+  smsGateway: {
+    username: "test-smsgate-user",
+    password: "test-smsgate-password",
+    apiUrl: "https://api.sms-gate.app/3rdparty/v1"
+  },
   smsFetch: async (url, options) => {
     smsRequests.push({ url, options });
     if (rejectSmsGateAuth) {
@@ -248,7 +253,7 @@ test("frontend is served from the same server as the API", async () => {
   const response = await fetch(baseUrl);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /text\/html/);
-  assert.match(await response.text(), /Nirikshan AI/);
+  assert.match(await response.text(), /Nirikshan Setu/);
 });
 
 test("How it works page renders in English and Hindi", async () => {

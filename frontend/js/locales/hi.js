@@ -537,7 +537,7 @@ export default {
   authOtpSendFailed: "साइन-इन कोड नहीं भेजा जा सका। फिर से प्रयास करें।",
   authOtpUnavailable: "SMS साइन-इन अभी उपलब्ध नहीं है। बाद में प्रयास करें।",
   authOtpWait: "दूसरा साइन-इन कोड माँगने से पहले प्रतीक्षा करें।",
-  authOtpConfigure: "SMS Gate Cloud सेट नहीं है। SMSGATE_USERNAME और SMSGATE_PASSWORD को .env में जोड़कर सर्वर फिर शुरू करें।",
+  authOtpConfigure: "SMS Gate Cloud की जानकारी सर्वर कॉन्फ़िगरेशन में उपलब्ध नहीं है।",
   authOtpProviderAuth: "SMS Gate Cloud ने उपयोगकर्ता नाम या पासवर्ड अस्वीकार कर दिया। ऐप में Cloud Server क्रेडेंशियल जाँचें।",
   authOtpProviderPermission: "इस SMS Gate Cloud खाते को संदेश भेजने की अनुमति नहीं है।",
   authOtpRequired: "मोबाइल पर भेजा गया छह अंकों का कोड दर्ज करें।",

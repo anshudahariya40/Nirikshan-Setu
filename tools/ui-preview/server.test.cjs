@@ -27,5 +27,5 @@ test('normal app has no preview entry and retains unauthenticated API protection
   assert.equal((await fetch(base+'/api/auth/me')).status,401);
   const index=await(await fetch(base+'/')).text();assert.match(index,/js\/app.js/);assert.ok(!index.includes('/preview.js'));
   const router=fs.readFileSync('frontend/js/router.js','utf8');assert.ok(!router.includes('ui-preview'));
-  const docker=fs.readFileSync('Dockerfile','utf8');assert.ok(!docker.includes('tools/'));assert.match(docker,/COPY frontend\//);assert.match(docker,/COPY backend\//);
+  const docker=fs.readFileSync('Dockerfile','utf8');assert.ok(!docker.includes('tools/'));assert.match(docker,/COPY (?:--chown=node:node )?frontend\//);assert.match(docker,/COPY (?:--chown=node:node )?backend\//);
 });

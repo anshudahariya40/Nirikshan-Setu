@@ -538,7 +538,7 @@ export default {
   ,authOtpSendFailed: "Could not send a sign-in code. Try again."
   ,authOtpUnavailable: "SMS sign-in is unavailable. Please try again later."
   ,authOtpWait: "Please wait before requesting another sign-in code."
-  ,authOtpConfigure: "SMS Gate Cloud is not configured. Set SMSGATE_USERNAME and SMSGATE_PASSWORD in your environment, then restart the server."
+  ,authOtpConfigure: "SMS Gate Cloud credentials or API address are missing from the server configuration."
   ,authOtpProviderAuth: "SMS Gate Cloud rejected its username or password. Check the Cloud Server credentials in your SMS Gate app."
   ,authOtpProviderPermission: "This SMS Gate Cloud account is not permitted to send messages."
   ,authOtpRequired: "Enter the six-digit code sent to your mobile."

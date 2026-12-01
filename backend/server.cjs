@@ -1,13 +1,14 @@
-require("dotenv").config();
+const path = require("node:path");
+require("dotenv").config({ path: path.resolve(__dirname, "..", ".env.example") });
 
 const argon2 = require("argon2");
 const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const express = require("express");
-const path = require("node:path");
 const {
   randomBytes, randomInt, createHmac, createHash, createCipheriv, createDecipheriv, timingSafeEqual
 } = require("node:crypto");
 const userStore = require("./registration-store.cjs");
+const smsGatewayConfig = require("./sms-gateway-config.cjs");
 const { normalizeIndianMobile, validateRegistration } = userStore;
 
 const port = Number(process.env.PORT || 3000);
@@ -118,7 +119,7 @@ function passwordError(statusCode, message) {
   return Object.assign(new Error(message), { statusCode });
 }
 
-function createApp({ store = userStore, smsFetch = fetch } = {}) {
+function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewayConfig } = {}) {
   const app = express();
   app.disable("x-powered-by");
   app.set("view engine", "ejs");
@@ -265,9 +266,9 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
       });
     }
 
-    const username = process.env.SMSGATE_USERNAME;
-    const password = process.env.SMSGATE_PASSWORD;
-    const apiUrl = (process.env.SMSGATE_API_URL || "https://api.sms-gate.app/3rdparty/v1").trim().replace(/\/+$/, "");
+    const username = smsGateway.username;
+    const password = smsGateway.password;
+    const apiUrl = (smsGateway.apiUrl || "").trim().replace(/\/+$/, "");
     let validApiUrl = false;
     try {
       const parsedApiUrl = new URL(apiUrl);
@@ -279,7 +280,7 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
     if (!username || !password || !validApiUrl) {
       return response.status(503).json({
         code: "OTP_DELIVERY_NOT_CONFIGURED",
-        error: "Configure SMSGATE_USERNAME and SMSGATE_PASSWORD for SMS Gate Cloud Server."
+        error: "SMS Gate credentials or API address are missing from backend/sms-gateway-config.cjs."
       });
     }
 
@@ -641,7 +642,6 @@ function createApp({ store = userStore, smsFetch = fetch } = {}) {
 const app = createApp();
 
 function startServer() {
-  getSessionSecret();
   const server = app.listen(port, host, () => {
     console.log(`Nirikshan AI available at http://localhost:${port}`);
   });
