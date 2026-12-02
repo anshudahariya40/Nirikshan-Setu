@@ -6,7 +6,7 @@ This prototype implements SQLite-backed customer accounts and complaints, SMS OT
 
 ## Run the full stack with Docker
 
-The app reads `.env.example` directly; you do not need to create a `.env` file. The example contains no credentials. The app can start with the defaults, but authentication and SMS sign-in need runtime settings: provide `AUTH_TOKEN_SECRET` (at least 32 random bytes), `ADMIN_MOBILE`, `SMSGATE_USERNAME`, and `SMSGATE_PASSWORD` as operating-system environment variables or deployment secrets. Do not put real credentials in `.env.example` or commit them.
+Authentication and SMS Gateway settings are read from `backend/sms-gateway-config.cjs`. No `.env` file is used or required.
 
 ```powershell
 docker compose up --build
@@ -32,7 +32,7 @@ npm test
 
 `docker-compose.yml` runs the Node app with a persistent SQLite database volume. The app creates a unique mobile-number constraint and stores account details plus an Argon2id password hash. Authenticated citizen complaints are stored with their customer ID and report details. Registration, login, and complaint submissions are rate limited. Successful login creates an eight-hour, HttpOnly, SameSite session cookie signed with `AUTH_TOKEN_SECRET`.
 
-The login ID is the normalized 10-digit Indian mobile number. English and Hindi login use SMS OTP through SMS Gateway for Android Cloud Server mode. Set `SMSGATE_USERNAME` and `SMSGATE_PASSWORD` through runtime environment variables or a deployment secret store; `SMSGATE_API_URL` defaults to `https://api.sms-gate.app/3rdparty/v1`. The integration uses Basic authentication and `POST /messages`; delivery requires an active Android gateway device. OTPs are stored as keyed, salted hashes in SQLite, expire after five minutes, allow up to five verification attempts, and can be used once. OTP requests are sent for any valid mobile number. Verification is rejected when no valid OTP exists.
+The login ID is the normalized 10-digit Indian mobile number. English and Hindi login use SMS OTP through SMS Gateway for Android Cloud Server mode. The username, password, 32-byte session signing secret, admin mobile, and API URL are configured in `backend/sms-gateway-config.cjs`; delivery requires an active Android gateway device. The integration uses Basic authentication and `POST /messages`. OTPs are stored as keyed, salted hashes in SQLite, expire after five minutes, allow up to five verification attempts, and can be used once. OTP requests are sent for any valid mobile number. Verification is rejected when no valid OTP exists.
 
 The account registered with `ADMIN_MOBILE` is the only account permitted to review staff-role applications. Create that account using the configured mobile number, then sign in with SMS OTP. New staff applicants submit their role details during signup; existing citizens can apply from the account menu. Until the administrator approves an application, the account remains a citizen and cannot sign in to a staff dashboard. Login requests are checked against the server-stored role, not the role selected in the browser.
 

@@ -1,5 +1,4 @@
 const path = require("node:path");
-require("dotenv").config({ path: path.resolve(__dirname, "..", ".env.example") });
 
 const argon2 = require("argon2");
 const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
@@ -26,7 +25,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 function getSessionSecret() {
-  const secret = process.env.AUTH_TOKEN_SECRET;
+  const secret = smsGatewayConfig.authTokenSecret;
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) {
     throw new Error("AUTH_TOKEN_SECRET must contain at least 32 bytes.");
   }
@@ -102,7 +101,7 @@ async function createSessionToken(userId, authMethod = "password") {
 }
 
 function publicUser(user) {
-  const adminMobile = normalizeIndianMobile(process.env.ADMIN_MOBILE);
+  const adminMobile = normalizeIndianMobile(smsGatewayConfig.adminMobile);
   return {
     sub: user._id.toString(),
     username: user.mobile,
@@ -183,7 +182,7 @@ function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewa
       request.auth = payload;
       return next();
     } catch (error) {
-      if (!process.env.AUTH_TOKEN_SECRET || Buffer.byteLength(process.env.AUTH_TOKEN_SECRET, "utf8") < 32) {
+      if (!smsGatewayConfig.authTokenSecret || Buffer.byteLength(smsGatewayConfig.authTokenSecret, "utf8") < 32) {
         console.error("Session signing is not configured.", error);
         return response.status(503).json({ error: "Authentication service unavailable" });
       }
@@ -193,7 +192,7 @@ function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewa
   }
 
   async function requireAdmin(request, response, next) {
-    const adminMobile = normalizeIndianMobile(process.env.ADMIN_MOBILE);
+    const adminMobile = normalizeIndianMobile(smsGatewayConfig.adminMobile);
     if (!adminMobile) {
       return response.status(503).json({
         code: "ADMIN_NOT_CONFIGURED",
@@ -259,7 +258,7 @@ function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewa
     if (!name || name.length > 120 || /[\u0000-\u001f\u007f]/.test(name)) {
       return response.status(400).json({ code: "NAME_REQUIRED", error: "Enter your name." });
     }
-    if (!process.env.AUTH_TOKEN_SECRET || Buffer.byteLength(process.env.AUTH_TOKEN_SECRET, "utf8") < 32) {
+    if (!smsGatewayConfig.authTokenSecret || Buffer.byteLength(smsGatewayConfig.authTokenSecret, "utf8") < 32) {
       return response.status(503).json({
         code: "AUTH_SECRET_NOT_CONFIGURED",
         error: "OTP verification is unavailable because the server signing secret is not configured."
@@ -442,7 +441,7 @@ function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewa
         throw passwordError(400, "Use a password between 12 and 128 characters.");
       }
       if (request.body?.requestedRole) {
-        if (!normalizeIndianMobile(process.env.ADMIN_MOBILE)) {
+        if (!normalizeIndianMobile(smsGatewayConfig.adminMobile)) {
           return response.status(503).json({
             code: "ADMIN_NOT_CONFIGURED",
             error: "Staff role applications are unavailable because ADMIN_MOBILE is not configured."
@@ -535,7 +534,7 @@ function createApp({ store = userStore, smsFetch = fetch, smsGateway = smsGatewa
   });
 
   app.post("/api/auth/role-requests", requireAuth, async (request, response) => {
-    if (!normalizeIndianMobile(process.env.ADMIN_MOBILE)) {
+    if (!normalizeIndianMobile(smsGatewayConfig.adminMobile)) {
       return response.status(503).json({
         code: "ADMIN_NOT_CONFIGURED",
         error: "Staff role applications are unavailable because ADMIN_MOBILE is not configured."
