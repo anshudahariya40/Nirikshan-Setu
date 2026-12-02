@@ -1,80 +1,273 @@
-# Nirikshan AI — P0 voice-first prototype
+# Nirikshan Setu
 
-**Speak. Inspect. Act.**
+### Your Voice. A Better City.
 
-This prototype implements SQLite-backed customer accounts and complaints, SMS OTP sign-in in English and Hindi, local role profiles, browser voice interaction, role-specific workspaces, site-inspection reports, local drafts, report review, and user-generated PDF export. Express serves the frontend and API on port 3000. Registration passwords are hashed with Argon2id; login codes are HMAC-protected and stored in SQLite only as short-lived hashes. Role profiles, drafts, and inspection reports remain in browser storage.
+**Voice-First Civic Infrastructure & Public Service Platform**
 
-## Run the full stack with Docker
+Developed for the **Scaler × Flow — Build for Bharat Hackathon**
 
-Authentication and SMS Gateway settings are read from `backend/sms-gateway-config.cjs`. No `.env` file is used or required.
+**Theme:** Public Infrastructure and Civic Services
 
-```powershell
-docker compose up --build
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000). The SQLite database persists in the `sqlite-data` volume. Do not remove that volume if you need to keep customer accounts and complaints.
+## About the Project
 
-The app and API share port 3000. The API health check is at [http://localhost:3000/api/health](http://localhost:3000/api/health). Microphone access requires a secure browser context (localhost qualifies) and is requested only after the user chooses Allow microphone.
+Nirikshan Setu is a voice-first civic service platform designed to bridge the gap between citizens, infrastructure professionals and municipal authorities.
 
-The standalone How it works page is rendered by Express at [http://localhost:3000/how-it-works](http://localhost:3000/how-it-works). Add `?lang=hi` to open its Hindi version.
+The platform aims to simplify civic complaint reporting, infrastructure inspections, task allocation, fieldwork management and resolution tracking through a unified digital experience.
 
-The standalone Our services page is rendered by Express at [http://localhost:3000/services](http://localhost:3000/services). Add `?lang=hi` to open its Hindi version.
+The name **Setu** means bridge, representing our vision of connecting citizens and service authorities through accessible technology.
 
-For app-only development, Node.js 22.5 or newer can run `npm install` and `npm run dev`; nodemon watches backend `.cjs`, `.js`, and `.json` files and restarts the server when they change. SQLite is created automatically at `SQLITE_DATABASE_PATH` (default: `./data/nirikshan.sqlite`). Use `npm start` to run the server without file watching.
+## Problem Statement
 
-Run the backend tests with:
+Citizens regularly encounter infrastructure problems such as damaged roads, blocked drainage, water leakage, non-functional streetlights and garbage accumulation.
 
-```powershell
-npm test
-```
+Traditional complaint reporting systems often involve lengthy forms, complex interfaces and language barriers. These challenges can discourage citizens from reporting problems, particularly those with limited digital literacy.
 
-## Docker services
+Municipal authorities and infrastructure management teams also face difficulties in organizing complaints, coordinating field workers and monitoring resolution progress.
 
-`docker-compose.yml` runs the Node app with a persistent SQLite database volume. The app creates a unique mobile-number constraint and stores account details plus an Argon2id password hash. Authenticated citizen complaints are stored with their customer ID and report details. Registration, login, and complaint submissions are rate limited. Successful login creates an eight-hour, HttpOnly, SameSite session cookie signed with `AUTH_TOKEN_SECRET`.
+Nirikshan Setu addresses these challenges through a voice-first, role-based approach to civic service management.
 
-The login ID is the normalized 10-digit Indian mobile number. English and Hindi login use SMS OTP through SMS Gateway for Android Cloud Server mode. The username, password, 32-byte session signing secret, admin mobile, and API URL are configured in `backend/sms-gateway-config.cjs`; delivery requires an active Android gateway device. The integration uses Basic authentication and `POST /messages`. OTPs are stored as keyed, salted hashes in SQLite, expire after five minutes, allow up to five verification attempts, and can be used once. OTP requests are sent for any valid mobile number. Verification is rejected when no valid OTP exists.
+## Our Solution
 
-The account registered with `ADMIN_MOBILE` is the only account permitted to review staff-role applications. Create that account using the configured mobile number, then sign in with SMS OTP. New staff applicants submit their role details during signup; existing citizens can apply from the account menu. Until the administrator approves an application, the account remains a citizen and cannot sign in to a staff dashboard. Login requests are checked against the server-stored role, not the role selected in the browser.
+Nirikshan Setu brings citizens and infrastructure management teams together through a connected service workflow.
 
-Use HTTPS in production, protect `AUTH_TOKEN_SECRET`, secure and back up the SQLite database file, and implement account recovery before deploying for real users. The local Compose database is for development only.
+**Speak → Review → Submit → Assign → Resolve → Verify**
 
-## Implemented behavior
+The platform prioritizes voice-assisted interaction while providing manual alternatives, making civic services easier to access and navigate.
 
-- Personal workspace sequence: choose language and allow microphone access → welcome → secure sign-in or self-registration → role → profile registration → review/confirmation → role home.
-- In Hindi, visitors with microphone access are greeted with “लॉग इन करना चाहेंगे?”; an affirmative response opens OTP login, then voice-captures the name, mobile number, and OTP.
-- The isolated demo remains available from the welcome page without an account; personal workspaces require sign-in.
-- Self-registration collects name, mobile number, district, city, and a password. The mobile number is the login ID. Passwords must be 12–128 characters; registration has no phone OTP or email verification.
-- English and Hindi selection persists in browser storage scoped to the signed-in account. Microphone permission is required before entering the website; users who deny it see an exit screen.
-- Browser-native speech recognition and synthesis are available when supported. Recognition requires a user gesture and microphone permission; the app does not simulate listening. Browser speech services may need network access.
-- The default observation interpreter is a limited local keyword parser, not an AI service. Review and correct extracted report fields before confirming.
-- Citizen complaints and inspector/contractor inspections can be drafted, reviewed, confirmed, stored locally, and exported as a user-generated PDF.
-- The authenticated citizen workspace provides complaint history and tracking, saved drafts, a municipal directory, report downloads, and account settings; it displays only profile-scoped records and verified directory data.
-- Judge demo records and work orders are stored separately from profile records.
-- Supervisor review, severity verification, sequential report status changes, and local work-order creation operate only on reports in the current local profile or demo scope.
-- Profile settings, language and voice preferences, local JSON export, and confirmed local-data deletion are available.
+Its role-based architecture provides dedicated workspaces for different stakeholders involved in reporting, inspecting, managing and resolving infrastructure issues.
 
-## Explicit prototype limits
+## Key Features
 
-- SQLite stores account credentials, server-assigned account roles, pending role applications, and authenticated citizen complaints. Existing complaints saved in browser storage are not automatically migrated; new submissions are written to SQLite and remain available in the local workspace. The backend does not persist inspection reports and does not provide government authorization, municipal submission, or official acknowledgement.
-- Registration does not independently verify mobile ownership; sign-in requires a one-time code sent to the registered mobile number. Account recovery and password reset are not implemented.
-- Keep `.env` out of source control. The local development database and app are not production identity infrastructure.
-- Browser-local storage is not a secure shared database. Per-account storage separation is a convenience, not server-side access control; do not store sensitive or regulated information in this prototype.
-- No authority directory contacts are seeded because official addresses have not been verified. An optional relative backend email-service adapter is prepared but not connected.
-- Contractor projects, organization-level access controls, worker directories, and cross-profile report sharing are unavailable.
-- Existing accounts are migrated as citizens. Staff-role applications require approval by the `ADMIN_MOBILE` account; approval changes the role used by server-side login checks. A selected role on the login screen cannot grant that role. The website administrator's mobile number must be protected as an account-recovery credential.
-- PDF pages are rendered locally as images so Hindi glyphs can use installed browser fonts. Reports are not official certificates.
+- Voice-first user interface
+- Civic complaint reporting and tracking
+- Five dedicated role-based dashboards
+- Infrastructure inspection management
+- Department coordination and task allocation
+- Fieldwork progress management
+- Evidence and report management interfaces
+- Resolution tracking
+- Responsive layouts
+- Identity and access management using Keycloak
 
-## Project structure
+## User Roles and Dashboards
 
-- `frontend/js/app.js` orchestrates routing, authentication guards, profile/report state, forms and voice actions.
-- `frontend/js/services/auth-service.js` calls the same-origin account API and uses its HttpOnly session cookie.
-- `backend/registration-store.cjs` validates registration and complaint details and stores customer records and Argon2id password hashes in SQLite.
-- `frontend/js/pages/` contains the welcome, onboarding, role-home, reporting, settings, directory and operations views.
-- `frontend/js/services/` contains local persistence, validation, limited interpretation, PDF and email adapters.
-- `frontend/js/voice/controller.js` wraps browser microphone permission, speech recognition and synthesis.
-- `backend/server.cjs` serves the frontend and Express API on the same port, including health checks, registration, password and SMS OTP login, logout, and the session-protected `GET /api/auth/me`.
-- `backend/views/how-it-works.ejs` renders the standalone, bilingual How it works page.
-- `backend/views/services.ejs` renders the standalone, bilingual Our services page.
-- `docker-compose.yml` starts the app with persistent SQLite storage for local account and complaint testing.
-- `package.json` defines dependency installation and app start scripts.
-- `design/` documents the visual system and user flows.
+### 1. Citizen
+
+Designed to help citizens report civic problems and follow their resolution.
+
+- Report infrastructure problems
+- Voice-assisted complaint reporting
+- View and track complaints
+- Manage saved drafts
+- Access municipal directory
+- Reports and downloads
+
+### 2. Inspection Inspector
+
+A dedicated workspace for infrastructure inspections and site observations.
+
+- Start infrastructure inspections
+- View assigned inspections
+- Record observations and site evidence
+- Manage inspection drafts
+- Review submitted reports
+- Access inspection history and asset information
+
+### 3. Supervisor
+
+A centralized workspace for coordinating infrastructure inspections and maintenance activities.
+
+- Review inspection reports
+- Assign work to field teams
+- Manage teams
+- Monitor work progress
+- Verify completed work
+- Access reports and analytics
+
+### 4. Field Worker
+
+A field-friendly workspace designed around assigned maintenance and repair tasks.
+
+- View today's tasks
+- Access assigned work
+- Review task instructions
+- Update work progress
+- Upload supporting evidence
+- View work history
+
+### 5. Municipal Corporation Officer
+
+An administrative workspace for coordinating civic complaints and municipal services.
+
+- Review citizen complaints
+- Manage departments
+- Access inspection reports
+- Allocate tasks
+- Track complaint resolution
+- Access reports and analytics
+- Manage municipal directory information
+
+## Application Workflow
+
+1. A citizen reports an infrastructure issue using the available voice or manual interface.
+2. The complaint details are reviewed and submitted.
+3. The responsible authority reviews the complaint.
+4. Inspection or maintenance work is assigned as required.
+5. The assigned team performs the work and records progress.
+6. Completion information and supporting evidence are reviewed.
+7. The complaint progresses towards verified resolution.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| JavaScript | Application logic and interactive functionality |
+| React.js | Component-based frontend development |
+| CSS | Custom styling, responsive layouts and animations |
+| Node.js | Backend runtime environment |
+| Express.js | Backend services and API development |
+| SQLite | Application data storage |
+| Keycloak | Identity and access management |
+| Docker | Application containerization and deployment |
+| Git | Version control |
+| GitHub | Source code management and team collaboration |
+
+## System Architecture
+
+The application follows a frontend and backend architecture with dedicated identity management and database services.
+
+- **Frontend:** React.js, JavaScript and custom CSS.
+- **Backend:** Node.js and Express.js.
+- **Database:** SQLite.
+- **Identity Management:** Keycloak.
+- **Containerization:** Docker.
+
+The architecture separates the user interface, application services, identity management and data storage to support maintainability and future development.
+
+## Voice-First Design
+
+Voice interaction is central to the Nirikshan Setu experience.
+
+Our design approach focuses on:
+
+- Reducing dependence on typing and lengthy forms.
+- Supporting natural-language interaction.
+- Providing clear and understandable interfaces.
+- Allowing users to review information before submission.
+- Providing manual alternatives alongside voice controls.
+- Maintaining a consistent experience across role-based dashboards.
+
+This approach aims to make digital civic services more accessible to people with different levels of digital literacy.
+
+## User Interface and Accessibility
+
+Nirikshan Setu follows a consistent visual identity across its public pages and role-based dashboards.
+
+The interface includes:
+
+- Navy, teal and golden colour palette.
+- Animated microphone interface.
+- Dedicated role-based navigation.
+- Clear visual hierarchy.
+- Responsive cards, forms and layouts.
+- Voice-first interaction with manual alternatives.
+- Clear status indicators and user feedback.
+
+The design prioritizes usability, consistency and accessibility.
+
+## Getting Started
+
+### Prerequisites
+
+- Git
+- Docker
+- A modern web browser
+- Microphone access for supported voice features
+
+### Running the Application
+
+1. Clone this GitHub repository.
+2. Navigate to the project directory.
+3. Start the application using the Docker configuration provided in the repository.
+4. Open the application using the configured local address.
+5. Allow microphone access when using supported voice features.
+
+Docker provides a consistent environment for running the application and its configured services.
+
+SMS Gateway credentials and authentication settings are configured in `backend/sms-gateway-config.cjs`. The application does not require or load a `.env` file.
+
+## Reliability and Service Continuity
+
+Nirikshan Setu's reliability strategy focuses on maintaining alternative interaction methods and reducing dependence on individual external services.
+
+The approach includes:
+
+- Manual interaction when voice functionality is unavailable.
+- User review before important submissions.
+- Structured application data management.
+- Dedicated identity and access management.
+- Containerized application deployment.
+- Future flexibility to adapt voice and AI integrations as service requirements evolve.
+
+## Target Users
+
+Nirikshan Setu is designed for:
+
+- Citizens and local communities
+- Elderly citizens
+- People with limited digital literacy
+- Infrastructure inspection professionals
+- Supervisors and maintenance teams
+- Municipal departments and local authorities
+- Public and private infrastructure management organizations
+
+## Launch Plan
+
+Our proposed launch strategy begins with a focused municipal ward pilot addressing common civic issues such as roads, drainage, sanitation and streetlights.
+
+Initial outreach would include:
+
+- Community demonstrations.
+- Local-language awareness campaigns.
+- QR-code posters at public locations.
+- Resident welfare associations.
+- Collaboration with local authorities.
+- Community volunteers assisting first-time users.
+
+The proposed growth strategy is to expand ward by ward, using citizen feedback and measurable service outcomes to guide future development.
+
+## Sustainability
+
+Our proposed sustainability model focuses on keeping civic complaint reporting accessible to citizens while exploring institutional partnerships for infrastructure management, administrative dashboards and service analytics.
+
+## Future Scope
+
+- Expanded regional language support
+- Improved voice-assisted interactions
+- Integration with existing municipal service systems
+- Infrastructure issue mapping
+- Advanced service analytics
+- Improved notification and feedback mechanisms
+- Expansion across additional civic service categories
+
+## Our Vision
+
+Our vision is to make civic services more accessible, transparent and accountable through voice-first technology.
+
+Nirikshan Setu aims to build a connected public service ecosystem where citizens can communicate problems more easily and responsible authorities can coordinate their resolution more effectively.
+
+## Hackathon
+
+**Event:** Scaler × Flow — Build for Bharat
+
+**Theme:** Public Infrastructure and Civic Services
+
+**Project:** Nirikshan Setu
+
+---
+
+**Nirikshan Setu — Speak your complaint. Track it to resolution.**
+
+*Built for Bharat. Designed for people.*
